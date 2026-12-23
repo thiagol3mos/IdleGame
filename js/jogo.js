@@ -14,7 +14,7 @@ export function usar(s,aplicaCanal){S=s;S.falhas=(S.falhas||[]).filter(f=>!D.REC
 // ---------- consultas ----------
 let _ob=null;const suja=()=>{_ob=null;mudou=true};
 export const obras=()=>_ob||(_ob=Object.entries(S.hex).filter(([,h])=>h.ob).map(([k,h])=>({k,h,o:h.ob,d:D.OBRAS[h.ob.id]})));
-export const capCasa=o=>o.id=='casa'?6+3*(o.nv-1):o.id=='acampamento'?4+2*(o.nv-1):0;
+export const capCasa=o=>D.lugares(o.id,o.nv);
 export const pop=()=>obras().reduce((a,b)=>a+(b.o.occ||0),0);
 export const lotacao=()=>obras().reduce((a,b)=>a+capCasa(b.o),0);
 export const temVaga=d=>d&&(d.p||d.grao||d.cura);
@@ -23,7 +23,7 @@ export const trabalhando=()=>soma(S.mao,v=>v)+obras().reduce((a,b)=>a+(temVaga(b
 export const livres=()=>pop()-trabalhando()-S.doentes.length;
 export const tem=(id)=>obras().some(b=>b.o.id==id);
 export const revelado=t=>Object.keys(S.hex).some(k=>S.hex[k].rev&&!S.hex[k].lobos&&t.includes(mapa[k].t));
-export function teto(r){let c=D.CAP0;for(const b of obras()){if(b.o.id=='acampamento')c+=20*(b.o.nv-1);if(b.o.id=='armazem')c+=80*b.o.nv;if(b.d?.p?.[r]||(r=='graos'&&b.d?.grao))c+=20*b.o.nv}return c}
+export function teto(r){let c=D.CAP0;for(const b of obras()){if(b.o.id=='acampamento'||b.o.id=='armazem'||b.d?.p?.[r]||(r=='graos'&&b.d?.grao))c+=D.espaco(b.o.id,b.o.nv)}return c}
 export const valor=r=>r=='graos'?(S.feito.pao?2:1):S.feito[{peixe:'peixeassado',carne:'carneassada',frutas:'frutaseca'}[r]]?1.5:1;
 export const comida=()=>D.COMIDAS.reduce((a,r)=>a+S.res[r]*valor(r),0);
 export const fazSuco=()=>!!S.feito.suco&&S.suco!==false;

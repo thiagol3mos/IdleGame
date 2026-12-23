@@ -26,6 +26,8 @@ S=nv();S.conhec.fogo=1;J.morre(9,'x');t('fim',S.fim);J.nova(5,S);t('herda',J.S.c
 S=nv();Object.assign(S.res,{frutas:20,agua:20});S.feito.suco=1;let tx=J.taxas();J.avancar(60);t('suco agua',perto(S.res.agua,20-4/1.5));t('suco frutas',perto(S.res.frutas,20-4/1.5-(4-4/1.5*.75)));t('suco taxa',perto(tx.agua,-4/1.5)&&perto(tx.comida,-(4/1.5+4-2)));
 S.suco=false;S.res.agua=20;S.res.frutas=20;J.avancar(60);t('suco desligado',perto(S.res.agua,16)&&perto(S.res.frutas,16));S.suco=true;S.res.frutas=0;S.res.peixe=20;S.res.agua=20;J.avancar(60);t('suco sem fruta',perto(S.res.agua,16)&&perto(S.res.peixe,16));
 S=nv();S.falhas=['agua+frutas','fibras+agua'];const cp=JSON.parse(JSON.stringify(S));J.usar(cp,()=>{});r=J.misturar('agua','frutas');t('suco falha antiga',r.r=='ok'&&r.k=='suco');
+// textos batem com as contas
+S=nv();{const kk=Object.keys(S.hex)[0],h=S.hex[kk];let bom=true;for(const id of['acampamento',...Object.keys(D.OBRAS)])for(let n=1;n<=5;n++){const o={id,nv:n,n:0,occ:0};const cp=J.capCasa(o),x=D.descreve(id,n);if(cp&&!x.includes('Abriga '+cp+' '))bom=false;const an={};for(const r in D.RES)an[r]=J.teto(r);const g=JSON.parse(JSON.stringify(S));g.hex[kk].ob=o;J.usar(g,()=>{});const dif=Math.max(...Object.keys(D.RES).map(r=>J.teto(r)-an[r]));if(id!='acampamento'&&dif&&!x.includes('mais '+dif+' de'))bom=false;J.usar(S,()=>{})}t('textos',bom)}
 // vagas
 t('vagas',D.vagas(1)==4&&D.vagas(2)==6);
 console.log(ok,'regras certas');
