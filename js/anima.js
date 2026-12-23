@@ -59,13 +59,34 @@ function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=
 function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
  for(let i=0;i<n;i++){const o=passo[i],parado=L[2]!=1,x=L[0]+(L[2]==2?[0,-16,-4,-30][i]*dir:parado?[0,31,-33,56][i]:o[0]*dir),y=L[1]+(L[2]==2?[-4,-22,16,2][i]:parado?[0,-15,13,6][i]:o[1]);let q=G[i];if(!q)q=G[i]={x,y,d:0,v:dir<0,an:0};const dx=x-q.x,dy=y-q.y,D=Math.hypot(dx,dy),pas=Math.min(D,dt*(58+r1(i)*10)*Math.max(1,vel)*(D>240?3:D>90?1.7:1));
   if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;if(Math.abs(dx)>3)q.v=dx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.i=i}return G}
-export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;const S=J.S,A=[],b=S.bat;
+export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const k in S.hex){const h=S.hex[k];if(!h.rev)continue;const c=J.mapa[k],[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
   if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
+  trabalhadores(A,c,h,X,Y);
   for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
+ coletores(A,J);
  for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,'andar',72,66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
- A.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1]());passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
+ A.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1](g));passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
+// ---------- gente trabalhando ----------
+// linhas de trabalho.webp por gesto (a segunda é a mesma tarefa com outra pessoa) e duração de cada quadro
+const GESTO={corta:[[0,9],[.5,.1,.36,.26]],colhe:[[1,10],[.7,.45,.6,.5]],pesca:[[2,11],[1.1,.9,0,.8]],quebra:[[3],[.55,.1,.4,.3]],cava:[[5],[.5,.3,.34,.36]],enxada:[[4],[.5,.12,.42,.36]],junta:[[6],[.6,.5,.55,.6]],lanca:[[7],[2.6,.5,.22,.45]],cura:[[8],[.9,.35,.35,.8]],agua:[[12],[.6,.8,.5,.7]],galho:[[13],[.6,.45,.5,.9]],fibra:[[14],[.5,.5,.5,.8]],pedra:[[15],[.6,.5,.5,.7]]};
+// lugar de até 4 pessoas em cada imagem: [x, y dos pés, -1 = virado para a esquerda, gesto diferente]
+const POSTO={oA1:['corta',[[95,64,-1],[-88,52,-1],[30,80,-1],[-42,88,1]]],oA2:['colhe',[[92,54,1],[-92,54,-1],[-58,10,-1],[66,14,1]]],oB1:['pesca',[[70,14,1],[-46,36,-1],[120,57,-1],[36,18,-1]]],oB2:['quebra',[[6,68,1],[112,52,-1],[-72,0,-1],[-24,48,-1]]],
+ oA3s:['lanca',[[96,72,1],[-52,90,1],[108,6,1],[-112,28,-1]]],obarreiro:['cava',[[-8,26,1],[60,70,-1],[-34,76,1],[108,28,-1]]],opantano:['junta',[[-98,70,1],[74,22,1],[12,90,1],[112,56,-1]]],omontanha:['quebra',[[8,74,1],[-60,72,-1],[62,88,1],[-34,58,1]]],ocaverna:['quebra',[[-66,84,-1],[96,74,-1],[22,56,1],[44,90,-1]]],
+ campo:['enxada',[[4,56,1],[-52,40,1],[56,28,-1],[-28,80,1]]],oC1:['cura',[[-98,54,1],[-10,64,-1,'junta'],[62,92,1],[14,96,1,'junta']]],curandeiro2:['cura',[[16,62,1],[100,60,-1,'junta'],[-34,88,1],[60,96,-1,'junta']]]};
+// quem coleta à mão fica no terreno mais perto do acampamento, de preferência sem construção
+const MAOS={frutas:['O','colhe',[[-38,72,-1],[38,72,1],[-42,24,-1],[42,24,1]]],agua:['L','agua',[[-70,56,1],[84,56,-1],[-20,-42,1],[112,16,-1],[-118,12,1],[44,-44,-1]]],madeira:['F','galho',[[-34,58,1],[36,78,-1],[-4,26,1],[58,40,-1]]],fibras:['P','fibra',[[-56,22,1],[52,60,-1],[-14,78,1],[62,-12,-1]]],pedra:['Q','pedra',[[8,58,1],[-56,78,1],[66,72,-1],[-8,18,-1]]]};
+const FRENTE=[[-52,94,1],[-14,106,1],[26,104,-1],[62,92,-1]];
+const SAI=[[1,0],[.5,.866],[-.5,.866],[-1,0],[-.5,-.866],[.5,-.866]];
+function coletores(A,J){const S=J.S;for(const m in MAOS){const q=Math.min(4,S.mao[m]||0);if(!q)continue;const[t,gesto,P]=MAOS[m];let k=null,nota=1e9;for(const i in S.hex){const c=J.mapa[i],h=S.hex[i];if(c.t!=t||!h.rev||h.lobos)continue;const v=c.r+(h.ob||h.obra?50:0);if(v<nota){nota=v;k=i}}if(!k)continue;
+  const c=J.mapa[k],h=S.hex[k],[X,Y]=M.pos(c);let L=h.ob||h.obra?FRENTE:P;if(t=='L'&&L==P)L=P.filter(p=>!(c.saida||[]).some(s=>{const n=Math.hypot(p[0],p[1]*1.3);return(p[0]*SAI[s.d][0]+p[1]*1.3*SAI[s.d][1])/n>.9}));L.slice(0,q).forEach((p,i)=>pessoa(A,'m'+m+i,gesto,X+p[0],Y+p[1],p[2],c.x*7+c.z*11+i*5,i))}}
+const FT={};let ritmo=1,inverno=false;
+function trabalhadores(A,c,h,X,Y){const o=h.ob;if(!o?.n||h.lobos||(o.id=='plantacao'&&inverno))return;const nm=M.nomeDe(c,h),P=POSTO[o.id=='plantacao'?'campo':nm];if(!P)return;
+ const v=r1(c.x+c.z*3)<.5?1:0;for(let i=0;i<Math.min(4,o.n);i++){const [px,py,l,outro]=P[1][i];pessoa(A,c.x+','+c.z+','+i,outro||P[0],X+px,Y+py,l,c.x*13+c.z*29+i*5,i+v)}}
+function pessoa(A,id,gesto,x,y,l,s,qual){const[L,D]=GESTO[gesto];let q=FT[id];if(!q)q=FT[id]={f:r1(s)*4|0,t:r1(s+2)*1.3,v:.9+r1(s+1)*.25,n:0};
+ if(!RM.matches){q.t+=ritmo*q.v;let g=0;while(q.t>D[q.f]&&g++<8){q.t-=D[q.f];q.f=(q.f+1)%4;if(!q.f)q.n++;if(gesto=='pesca'&&q.f==2&&(q.n+qual)%4==3)q.t-=1.1}if(q.t>3)q.t=0}
+ const ln=L[qual%L.length],f=q.f;A.push([y,g=>{sombra(g,x,y,12);quadro(g,'trabalho',104,84,ln,RM.matches?3:f,x,y,.86,l<0)}])}
 function fogo(g,x,y,e,n){if(RM.matches)return;const t=T(),l=.75+.25*Math.sin(t*9+n)*Math.sin(t*5.3),R=62*e*(.92+.08*l);g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,2,x,y,R);q.addColorStop(0,`rgb(255 150 50/${.20*l})`);q.addColorStop(1,'rgb(255 120 30/0)');g.fillStyle=q;g.beginPath();g.ellipse(x,y,R,R*.7,0,0,7);g.fill();g.restore();
  for(let i=0;i<5;i++){const f=((t*.23+i/5+n*.13)%1),a=Math.sin(Math.PI*Math.min(1,f*1.15))*.20;if(a<=0)continue;g.fillStyle=`rgb(214 208 196/${a})`;const s=Math.round((2.5+f*8)*e);const px=Math.round(x+(f*f*26+Math.sin(t*1.3+i*2)*3)*e),py=Math.round(y-10-f*66*e);g.beginPath();g.ellipse(px,py,s,s*.8,0,0,7);g.fill()}}
 // bandos de pássaros que cruzam o mapa de vez em quando

@@ -2,7 +2,7 @@
 import * as D from './dados.js';import * as J from './jogo.js';import * as N from './anima.js';import * as W from './nuvem.js';
 import * as M from './mapa.js';
 import {K,viz,CEN,lado} from './motor.js';import {POS,N as NI,LIN} from './icones.js';
-export const VERSAO='v5';
+export const VERSAO='v6';
 const $=s=>document.querySelector(s),cv=$('#mapa'),g=cv.getContext('2d'),CHAVE='idlegame.save.v1';
 let cam={x:0,y:0,z:.8},sel=null,modo=null,jan=null,est=null,vel=1,ab='mix',A=null,B=null,rec=null,msg=null,avisos=[],DPR=1,pronto=false;
 const f=(n,c=0)=>{const v=Math.abs(n)<.05?0:n;return v.toLocaleString('pt-BR',{maximumFractionDigits:c})},sinal=n=>n>.04?'+'+f(n,1):n<-.04?'−'+f(-n,1):'0',cor=n=>n>.04?'pos':n<-.04?'neg':'';
