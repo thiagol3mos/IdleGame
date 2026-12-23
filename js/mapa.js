@@ -7,7 +7,7 @@ const TILES=['planicie','floresta','pomar','fertil','pedreira','barreiro','monta
 const TEX=['grama','laranja','duna','cinza','areia','raso','lago','mar'];
 const carrega=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('imagem '+src));i.src=src});
 const dados=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data};
-export async function carregar(prog){let n=0;const L=[...TILES.map(t=>[t,t+'.webp']),...TEX.map(t=>['t_'+t,'t_'+t+'.webp']),...['lago1','lago2','lago3','oB1'].map(t=>['d_'+t,t+'_d.png']),['ruido','ruido.png'],['icones','icones.png'],['mascaras','mascaras.png']];
+export async function carregar(prog){let n=0;const L=[...TILES.map(t=>[t,t+'.webp']),...TEX.map(t=>['t_'+t,'t_'+t+'.webp']),...['lago1','lago2','lago3','oB1'].map(t=>['d_'+t,t+'_d.png']),['ruido','ruido.png'],['icones','icones.webp'],['mascaras','mascaras.png']];
  await Promise.all(L.map(async([k,f])=>{IMG[k]=await carrega('assets/'+f);prog&&prog(++n/L.length)}));
  for(const t of TEX)DAD[t]=dados(IMG['t_'+t]);for(const t of['lago1','lago2','lago3','oB1'])DAD['d_'+t]=dados(IMG['d_'+t]);
  const r=dados(IMG.ruido);NZ=new Float32Array(262144);RAL=new Float32Array(262144);for(let i=0;i<262144;i++){NZ[i]=(r[i*4]-128)/32;RAL[i]=(r[i*4+1]-128)/32}}

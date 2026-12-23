@@ -10,7 +10,7 @@ export function nova(semente,herda){mapa=criarMundo(semente,D.LOBOS);
  for(const k in D.RES)S.res[k]=0;Object.assign(S.res,{frutas:15,agua:15,madeira:10,fibras:10});
  for(const c of Object.values(mapa))S.hex[K(c.x,c.z)]={rev:c.r<=1,lobos:c.lobos};
  hx(K(...CEN)).ob={id:'acampamento',nv:1,occ:4,tn:0,n:0};suja();return S}
-export function usar(s,aplicaCanal){S=s;S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);suja()}
+export function usar(s,aplicaCanal){S=s;S.luto=Math.min(S.luto||0,D.LUTO);S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);suja()}
 // ---------- consultas ----------
 let _ob=null;const suja=()=>{_ob=null;mudou=true};
 export const obras=()=>_ob||(_ob=Object.entries(S.hex).filter(([,h])=>h.ob).map(([k,h])=>({k,h,o:h.ob,d:D.OBRAS[h.ob.id]})));
@@ -40,7 +40,7 @@ function tiraTrabalhador(){const L=[];for(const k in S.mao)for(let i=0;i<S.mao[k
 function tiraMorador(){const c=obras().filter(b=>b.o.occ>0);if(c.length)c[Math.random()*c.length|0].o.occ--}
 export function morre(q,como,quem){for(let i=0;i<q;i++){if(pop()<=0)break;tiraMorador();if(quem=='bat')S.bat.n--;else if(quem=='doente'){}else if(S.doentes.length&&Math.random()<S.doentes.length/(pop()+1))S.doentes.pop();S.mortos++}
  while(livres()<0&&trabalhando()>0){const a=trabalhando();tiraTrabalhador();if(trabalhando()==a){if(S.bat.n>0)S.bat.n--;else break}}
- S.luto=tem('cemiterio')?60:120;diz(`${q==1?'Morreu 1 pessoa':'Morreram '+q+' pessoas'} ${como}.`,'ruim');if(pop()<=0&&!S.fim){S.fim=true;diz('A vila acabou.','ruim')}}
+ S.luto=tem('cemiterio')?D.LUTO/2:D.LUTO;diz(`${q==1?'Morreu 1 pessoa':'Morreram '+q+' pessoas'} ${como}.`,'ruim');if(pop()<=0&&!S.fim){S.fim=true;diz('A vila acabou.','ruim')}}
 function adoece(q){let n=0;for(let i=0;i<q&&S.doentes.length<pop();i++){if(livres()<=0)tiraTrabalhador();if(livres()<=0)break;S.doentes.push({t:300,inf:false,cura:0});n++}if(n)diz(n==1?'1 pessoa adoeceu.':n+' pessoas adoeceram.','ruim')}
 export const porMao=(k,d)=>{if(d>0&&(livres()<=0||S.mao[k]>=vagasMao(k)))return;if(d<0&&S.mao[k]<=0)return;S.mao[k]+=d};
 export const porObra=(k,d)=>{const o=hx(k).ob;if(d>0&&(livres()<=0||o.n>=D.vagas(o.nv)))return;if(d<0&&o.n<=0)return;o.n+=d};

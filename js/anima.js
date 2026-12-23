@@ -48,7 +48,7 @@ function alcateia(g,X,Y,q,n,bravo){PAR[Math.min(4,q)-1].map((p,i)=>[p,i]).sort((
   sombra(g,x,y,21);quadro(g,'bichos',84,72,l,q,x,y,.82,vira)})}
 // caminho dos batedores: segue pelos hexágonos conhecidos e evita a água
 function rota(mapa,hex,a,b){if(a==b)return[b];const D={[a]:0},P={},A=[a];while(A.length){A.sort((x,y)=>D[x]-D[y]);const k=A.shift();if(k==b)break;const c=mapa[k];for(const p of viz(c.x,c.z)){const q=K(...p),m=mapa[q];if(!m||(!hex[q]?.rev&&q!=b))continue;const d=D[k]+('L~'.includes(m.t)?9:m.t=='R'?3:'MX'.includes(m.t)?3:hex[q]?.ob?2.2:'FO'.includes(m.t)?1.3:1);if(D[q]===undefined||d<D[q]){D[q]=d;P[q]=k;if(!A.includes(q))A.push(q)}}}const r=[b];while(r[0]!=a&&P[r[0]])r.unshift(P[r[0]]);return r[0]==a?r:[a,b]}
-let rk='',pts=[],comp=[],tot=0;const G=[];
+let rk='',pts=[],comp=[],tot=0;const G=[];export const grupo=()=>G.map(q=>({x:q.x,y:q.y,v:q.v}));
 const passo=[[0,0],[-25,-13],[-31,11],[-57,-3]];
 function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=M.pos(mapa[b.pos]||mapa[cen]);return(b.pos==cen||!b.pos)?[p[0]+62,p[1]+72,0]:[p[0]+10,p[1]+46,0]}
  const id=b.pos+'>'+b.alvo;if(id!=rk){rk=id;pts=rota(mapa,J.S.hex,b.pos||cen,b.alvo).map(k=>{const p=M.pos(mapa[k]);return[p[0],p[1]+40]});if((b.pos||cen)==cen)pts[0]=[pts[0][0]+72,pts[0][1]+30];comp=[0];for(let i=1;i<pts.length;i++)comp.push(comp[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));tot=comp.at(-1)}
@@ -58,7 +58,7 @@ function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=
  if(b.est=='indo'&&d>=par){const s=(b.p-par/v)*.55;x+=Math.sin(s)*30;y+=Math.sin(s*1.7)*12}return[x,y,b.est=='lobos'?2:1,pts.at(-1)]}
 function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
  for(let i=0;i<n;i++){const o=passo[i],parado=L[2]!=1,x=L[0]+(L[2]==2?[0,-16,-4,-30][i]*dir:parado?[0,31,-33,56][i]:o[0]*dir),y=L[1]+(L[2]==2?[-4,-22,16,2][i]:parado?[0,-15,13,6][i]:o[1]);let q=G[i];if(!q)q=G[i]={x,y,d:0,v:dir<0,an:0};const dx=x-q.x,dy=y-q.y,D=Math.hypot(dx,dy),pas=Math.min(D,dt*(58+r1(i)*10)*Math.max(1,vel)*(D>240?3:D>90?1.7:1));
-  if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;if(Math.abs(dx)>3)q.v=dx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.i=i}return G}
+  if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;q.vx=(q.vx||0)*.85+(dx/D*pas/Math.max(dt,.001))*.15;if(Math.abs(q.vx)>5)q.v=q.vx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.i=i}return G}
 export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const k in S.hex){const h=S.hex[k];if(!h.rev)continue;const c=J.mapa[k],[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}

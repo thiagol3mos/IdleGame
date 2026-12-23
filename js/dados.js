@@ -49,5 +49,7 @@ const lista=L=>L.length<2?L[0]:L.slice(0,-1).join(', ')+' e '+L.at(-1);
 const guardados=d=>lista((d.grao?['graos']:Object.keys(d.p)).map(r=>RES[r][0].toLowerCase()));
 export function descreve(id,nv){const d=OBRAS[id],e=espaco(id,nv);if(id=='casa')return`Abriga ${lugares(id,nv)} pessoas e gera 1 por minuto`;if(id=='acampamento')return`O centro da vila. Abriga ${lugares(id,nv)} pessoas e gera 1 por minuto${e?`. Guarda mais ${e} de cada material`:''}`;if(id=='armazem')return`Guarda mais ${e} de cada material`;return d.d+(e?`. Guarda mais ${e} de ${guardados(d)}`:'')}
 export function melhora(id,nv){const d=OBRAS[id],e=espaco(id,nv);if(id=='casa'||id=='acampamento')return`Passa a abrigar ${lugares(id,nv)} pessoas${e?` e guarda mais ${e} de cada material`:''}`;if(id=='armazem')return`Passa a guardar mais ${e} de cada material`;if(d.cura)return`Passa a ter ${vagas(nv)} vagas e cura mais rápido com todas cheias`;return`${vagas(nv)} vagas, cada pessoa rende ${10*(nv-1)}% mais que no nível 1 e guarda mais ${e} de ${guardados(d)}`}
+// Luto: segundos de trabalho mais lento depois de uma morte
+export const LUTO=60;
 export const nome=k=>ITENS[k]?ITENS[k][0]:RES[k][0];
 export const icone=k=>ITENS[k]?k:RES[k][1];
