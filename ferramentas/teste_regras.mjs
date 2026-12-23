@@ -23,9 +23,20 @@ S=nv();S.res.madeira=20;J.porMao('madeira',1);J.porMao('fibras',1);J.avancar(30)
 // fim guarda enciclopedia
 S=nv();S.conhec.fogo=1;J.morre(9,'x');t('fim',S.fim);J.nova(5,S);t('herda',J.S.conhec.fogo&&!J.S.feito.fogo);
 // suco
-S=nv();Object.assign(S.res,{frutas:20,agua:20});S.feito.suco=1;let tx=J.taxas();J.avancar(60);t('suco agua',perto(S.res.agua,20-4/1.5));t('suco frutas',perto(S.res.frutas,20-4/1.5-(4-4/1.5*.75)));t('suco taxa',perto(tx.agua,-4/1.5)&&perto(tx.comida,-(4/1.5+4-2)));
-S.suco=false;S.res.agua=20;S.res.frutas=20;J.avancar(60);t('suco desligado',perto(S.res.agua,16)&&perto(S.res.frutas,16));S.suco=true;S.res.frutas=0;S.res.peixe=20;S.res.agua=20;J.avancar(60);t('suco sem fruta',perto(S.res.agua,16)&&perto(S.res.peixe,16));
+S=nv();Object.assign(S.res,{frutas:20,agua:20,rsuco:10,rpao:10,graos:10});let tx=J.taxas();J.avancar(60);t('suco poupa agua',perto(S.res.agua,20)&&perto(S.res.rsuco,8)&&perto(tx.rsuco,-2)&&perto(tx.agua,0));t('pao antes do resto',perto(S.res.rpao,10-2/2.5)&&perto(S.res.frutas,20)&&perto(S.res.graos,10));
+S=nv();Object.assign(S.res,{frutas:0,peixe:0,graos:10,agua:20});J.avancar(60);t('grao cru por ultimo vale 1',perto(S.res.graos,6)&&S.fome==0);
+// moinho, padaria e adega
+const poe=(id,nv2,T)=>{const k=Object.keys(S.hex).find(k=>J.mapa[k].t==T&&!S.hex[k].ob);S.hex[k].rev=true;S.hex[k].ob={id,nv:nv2,n:0,occ:0};return k},liga=(k,n)=>J.porObra(k,n);
+S=nv();{const k=poe('moinho',1,'P');liga(k,1);const f=J.conversao(J.obras().find(b=>b.k==k)).para.rfarinha;Object.assign(S.res,{graos:20,frutas:20,agua:20});J.avancar(60);t('moinho gasta e faz',f>2&&perto(S.res.rfarinha,f)&&perto(S.res.graos,20-f));S.res.graos=0;const a=S.res.rfarinha;J.avancar(30);t('sem grao para',perto(S.res.rfarinha,a)&&S.hex[k].ob.ef<.05);S.res.rfarinha=J.teto('rfarinha');S.res.graos=20;S.res.frutas=20;S.res.agua=20;J.avancar(20);t('cheio nao gasta',perto(S.res.graos,20))}
+t('forca do moinho',D.forcaMoinho('P',1,0)==1&&D.forcaMoinho('P',2,1)==1.5&&D.forcaMoinho('R',1,0)==1.5&&D.forcaMoinho('R',1,1)<1.1);
+S=nv();{S.feito.farinha=1;const r=Object.keys(S.hex).find(k=>J.mapa[k].t=='R');S.hex[r].rev=true;const v=()=>J.podeConstruir(r).find(p=>p.id=='moinho');t('rio pede roda',v()&&!v().ok&&v().falta=='roda');S.feito.roda=1;t('rio com roda',v().ok);S.hex[r].ob={id:'moinho',nv:1,n:0};t('rio nv2 pede ceramica',J.podeMelhorar(r).falta=='ceramica');const k=poe('moinho',1,'P');t('planicie nv2 pede pas',J.podeMelhorar(k).falta=='pas')}
+S=nv();{const k=poe('padaria',1,'P'),q=poe('adega',1,'P');liga(k,1);liga(q,1);Object.assign(S.res,{rfarinha:10,frutas:20,agua:20});J.avancar(30);t('padaria e adega fazem',S.res.rpao>1&&S.res.rsuco>.5)}
 S=nv();S.falhas=['agua+frutas','fibras+agua'];const cp=JSON.parse(JSON.stringify(S));J.usar(cp,()=>{});r=J.misturar('agua','frutas');t('suco falha antiga',r.r=='ok'&&r.k=='suco');
+// churrasqueira e proibições
+S=nv();{const k=poe('churrasqueira',1,'P');liga(k,1);Object.assign(S.res,{carne:12,peixe:6,frutas:20,agua:20,madeira:10});J.proibir('vila','carne');J.proibir('vila','peixe');J.avancar(30);t('assa os dois',S.res.rcarne+S.res.rpeixe>0&&S.res.carne<12&&S.res.peixe<6);t('nao come o proibido',S.res.carne+S.res.peixe>14.5&&S.res.carne+S.res.peixe<16&&!S.apelou);J.proibir('obra','madeira');J.avancar(2);const c=S.res.carne,m=S.res.madeira;J.avancar(20);t('proibir madeira para',S.res.carne==c&&S.res.madeira==m)}
+S=nv();for(const r of['frutas','carne'])J.proibir('vila',r);Object.assign(S.res,{frutas:0,carne:10,agua:20});J.avancar(60);t('come o proibido antes da fome',perto(S.res.carne,6)&&S.fome==0&&S.apelou==1);
+S=nv();J.proibir('vila','rsuco');Object.assign(S.res,{rsuco:10,agua:20,frutas:20});J.avancar(30);t('suco proibido',S.res.rsuco==10&&S.res.agua<20);S.res.agua=0;J.avancar(10);t('suco na sede',S.res.rsuco<10&&S.sede==0);
+S=nv();S.feito.peixeassado=1;t('peixe assado libera',D.liberada('churrasqueira',S.feito)&&J.valor('peixe')==1);
 // textos batem com as contas
 S=nv();{const kk=Object.keys(S.hex)[0],h=S.hex[kk];let bom=true;for(const id of['acampamento',...Object.keys(D.OBRAS)])for(let n=1;n<=5;n++){const o={id,nv:n,n:0,occ:0};const cp=J.capCasa(o),x=D.descreve(id,n);if(cp&&!x.includes('Abriga '+cp+' '))bom=false;const an={};for(const r in D.RES)an[r]=J.teto(r);const g=JSON.parse(JSON.stringify(S));g.hex[kk].ob=o;J.usar(g,()=>{});const dif=Math.max(...Object.keys(D.RES).map(r=>J.teto(r)-an[r]));if(id!='acampamento'&&dif&&!x.includes('mais '+dif+' de'))bom=false;J.usar(S,()=>{})}t('textos',bom)}
 // vagas

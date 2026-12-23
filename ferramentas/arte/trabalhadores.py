@@ -1,4 +1,4 @@
-# trabalhadores: 4 folhas do Gemini, 4 linhas x 4 quadros cada -> site/assets/trabalho.webp (16 linhas)
+# trabalhadores: 5 folhas do Gemini, 4 linhas x 4 quadros cada -> site/assets/trabalho.webp (20 linhas)
 import cv2,numpy as np
 from PIL import Image
 HC,WC,ESC=84,104,.155
@@ -8,8 +8,8 @@ def limpa(f):
     n,l,q,_=cv2.connectedComponentsWithStats(1-m,connectivity=4);m|=np.isin(l,[i for i in range(1,n)if q[i,4]<200]).astype(np.uint8);return np.dstack([im[...,::-1],m*255.])
 def red(p,f):
     a=p[...,3:]/255;z=cv2.resize(np.dstack([p[...,:3]*a,a]).astype(np.float32),None,fx=f,fy=f,interpolation=cv2.INTER_AREA);b=z[...,3:];return np.dstack([(z[...,:3]/np.maximum(b,1e-3)).clip(0,255),(b*255*1.15).clip(0,255)]).astype(np.uint8)
-O=np.zeros((HC*16,WC*4,4),np.uint8);R=0
-for f in('f93568b8d78513a0','b77627e019d02c4d','a56361381d73e26d','9c22f70c81b53448'):
+O=np.zeros((HC*20,WC*4,4),np.uint8);R=0
+for f in('f93568b8d78513a0','b77627e019d02c4d','a56361381d73e26d','9c22f70c81b53448','38d3e7371d502f0e'):
     F=limpa(f);n,l,q,_=cv2.connectedComponentsWithStats((F[...,3]>0).astype(np.uint8),connectivity=8)
     cel={}
     for i in range(1,n):
@@ -26,4 +26,4 @@ for f in('f93568b8d78513a0','b77627e019d02c4d','a56361381d73e26d','9c22f70c81b53
             O[R*HC+HC-1-h:R*HC+HC-1,c*WC+a0:c*WC+a0+w]=z[:,b0:b0+w]
         R+=1
 Image.fromarray(O).save('site/assets/trabalho.webp',quality=94)
-b=np.full(O.shape[:2]+(3,),(130,145,59.));a=O[...,3:]/255;V=(O[...,:3]*a+b*(1-a)).astype(np.uint8);V=np.hstack([V[:HC*4],V[HC*4:HC*8],V[HC*8:HC*12],V[HC*12:]]);Image.fromarray(V).save('b.png')
+b=np.full(O.shape[:2]+(3,),(130,145,59.));a=O[...,3:]/255;V=(O[...,:3]*a+b*(1-a)).astype(np.uint8);V=np.hstack([V[:HC*4],V[HC*4:HC*8],V[HC*8:HC*12],V[HC*12:HC*16],V[HC*16:]]);Image.fromarray(V).save('b.png')
