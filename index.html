@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Idle Game</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Idle Game">
+<meta name="theme-color" content="#2a2119">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header id="topo"></header>
+<main id="palco"><canvas id="mapa" aria-label="Mapa da vila"></canvas><div id="dica"></div><div id="avisos" aria-live="polite"></div>
+<div id="zoom"><button data-a="zoom" data-v="1.25" aria-label="Aproximar">+</button><button data-a="zoom" data-v=".8" aria-label="Afastar">−</button><button data-a="centro" aria-label="Centralizar no acampamento">◎</button></div>
+<nav id="barra"><button data-a="abrir" data-v="construir">Construir</button><button data-a="abrir" data-v="enc">Enciclopédia</button><button data-a="abrir" data-v="menu">Menu</button><button data-a="lateral" class="so-cel">Vila</button></nav></main>
+<aside id="lado"></aside>
+<div id="janela"></div>
+<div id="carga"><b>Idle Game</b><div><i></i></div></div>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
