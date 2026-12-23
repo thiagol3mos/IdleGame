@@ -1,0 +1,74 @@
+// Animações do mapa: vento, água e fogo na placa de vídeo; gente e bichos por cima.
+import * as M from './mapa.js';
+import {K,CEN,viz} from './motor.js';
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const VS=`#version 300 es
+in vec2 a;uniform vec4 cam;uniform vec2 tam;out vec2 p;void main(){p=cam.xy+(a*.5+.5)*vec2(1.,1.)*cam.zw;gl_Position=vec4(a.x,-a.y,0,1);}`;
+const FS=`#version 300 es
+precision highp float;in vec2 p;out vec4 o;uniform sampler2D mapa,mk;uniform vec2 tm;uniform float t,liga;
+void main(){vec3 m=texture(mk,p/tm).rgb*liga;
+ float raj=.55+.45*sin(t*.55-p.x*.0032-p.y*.0016);
+ float v=(sin(t*1.5-p.x*.011-p.y*.007)*1.5+sin(t*2.7-p.x*.031)*.6)*raj+raj*.9;
+ vec2 d=vec2(v,sin(t*3.1+p.x*.13+p.y*.09)*.45*raj)*m.r;
+ d+=m.g*vec2(sin(p.y*.10+t*1.25)*1.15+sin(p.y*.21-t*.8)*.5,sin(p.x*.065+t)*.75);
+ d+=m.b*vec2(sin(t*8.+p.y*.35)*1.7,sin(t*11.+p.x*.5)*1.3+1.);
+ vec4 c=texture(mapa,(p+d)/tm);
+ vec2 q=floor(p/2.)*2.;
+ float n=sin(q.x*.048+q.y*.145+t*.75)*sin(q.x*.081-q.y*.067-t*.6)+.35*sin(q.x*.19+q.y*.31+t*1.3);
+ c.rgb+=m.g*c.a*(smoothstep(.78,1.05,n)*vec3(.13,.17,.18)-smoothstep(.7,1.1,-n)*vec3(.03,.035,.03));
+ c.rgb*=1.+m.r*.05*sin(t*1.5-p.x*.011-p.y*.007)*raj;
+ c.rgb*=1.+m.b*(.10+.16*sin(t*12.7)*sin(t*7.3+p.x*.05));
+ o=c;}`;
+let gl=null,cvg,pr,tx,tk,U={},ok=false;
+function ligar(){cvg=document.createElement('canvas');gl=cvg.getContext('webgl2',{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096){gl=null;return}
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
+ pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ for(const u of['cam','tam','mapa','mk','tm','t','liga'])U[u]=gl.getUniformLocation(pr,u);
+ const te=i=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,i?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);return x};
+ tx=te(0);tk=te(1);gl.uniform1i(U.mapa,0);gl.uniform1i(U.mk,1);cvg.addEventListener('webglcontextlost',()=>{gl=null;ok=false})}
+let tw=1,th=1;
+export function novoMapa(est){if(gl===null&&!cvg)try{ligar()}catch(e){console.warn(e);gl=null}if(!gl)return;tw=est.width;th=est.height;gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,est);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,M.mascara());ok=true}
+// devolve a tela pronta do pedaço visível, ou null se a placa de vídeo não ajuda
+export function chao(w,h,cx,cy,z,t){if(!gl||!ok)return null;if(cvg.width!=w||cvg.height!=h){cvg.width=w;cvg.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(U.cam,cx,cy,w/z,h/z);gl.uniform2f(U.tm,tw,th);gl.uniform1f(U.t,t%3600);gl.uniform1f(U.liga,RM.matches?0:1);gl.enable(gl.SCISSOR_TEST);
+ const x0=Math.max(0,-cx*z),x1=Math.min(w,(tw-cx)*z),y0=Math.max(0,-cy*z),y1=Math.min(h,(th-cy)*z);if(x1<=x0||y1<=y0)return cvg;gl.scissor(x0|0,h-Math.ceil(y1),Math.ceil(x1-x0),Math.ceil(y1-y0));gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.SCISSOR_TEST);return cvg}
+// ---------- bichos e gente ----------
+const r1=n=>{const v=Math.sin(n*12.9898+4.1)*43758.5453;return Math.abs(v)%1};
+const T=()=>RM.matches?0:tempo;let tempo=0;
+function quadro(g,img,W,H,l,c,x,y,e=1,vira=false){g.save();g.translate(x,y);if(vira)g.scale(-1,1);g.drawImage(M.img(img),c*W,l*H,W,H,-W/2*e,-(H-1)*e,W*e,H*e);g.restore()}
+function sombra(g,x,y,a,b=a*.36){g.fillStyle='rgb(28 38 16/.30)';g.beginPath();g.ellipse(x,y-1,a,b,0,0,7);g.fill()}
+export const CERVOS={caca1:[[-39,3],[39,22],[-43,53]],caca2:[[-45,31],[41,23]],caca3:[[-45,0],[-44,41],[39,32]],oA3:[[13,-66]]};
+function cervo(g,x,y,n){const t=T()/1+r1(n)*20,c=9+r1(n+1)*6,f=t%c,q=f<c*.3?0:f<c*.3+.25?1:f<c*.72?((f*1.6|0)%5==4?1:2):f<c*.72+.25?1:f>c*.93&&f<c*.97?3:0;sombra(g,x,y,23);quadro(g,'bichos',84,72,2,q,x,y,.86,r1(n+2)<.5)}
+const PAR=[[[0,0]],[[-26,-6],[24,8]],[[-36,-8],[30,-14],[2,14]],[[-38,-16],[30,-20],[-22,14],[36,12]]];
+function alcateia(g,X,Y,q,n,bravo){PAR[Math.min(4,q)-1].map((p,i)=>[p,i]).sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,i])=>{const s=n+i*7.3,t=T()+r1(s)*30,c=11+r1(s+1)*5,f=t%c;let x=X+p[0],y=Y+34+p[1],l=1,q=0,vira=(r1(s+2)<.5);const par=Math.floor(t/c)%2;
+  if(bravo){q=(t*.7|0)%4==0?0:3;vira=bravo<0}
+  else if(f<2.6){const an=f/2.6,D=22;x+=(par?1-an:an)*D-D/2;vira=!!par;l=0;q=(an*D/5.5|0)%4}
+  else{x+=(par?0:1)*22-11;vira=!!par;q=f>7&&f<8.7&&i==0?2:(f*2|0)%4==1&&f>4?1:0}
+  sombra(g,x,y,21);quadro(g,'bichos',84,72,l,q,x,y,.82,vira)})}
+// caminho dos batedores: segue pelos hexágonos conhecidos e evita a água
+function rota(mapa,hex,a,b){if(a==b)return[b];const D={[a]:0},P={},A=[a];while(A.length){A.sort((x,y)=>D[x]-D[y]);const k=A.shift();if(k==b)break;const c=mapa[k];for(const p of viz(c.x,c.z)){const q=K(...p),m=mapa[q];if(!m||(!hex[q]?.rev&&q!=b))continue;const d=D[k]+('L~'.includes(m.t)?9:m.t=='R'?3:'MX'.includes(m.t)?3:hex[q]?.ob?2.2:'FO'.includes(m.t)?1.3:1);if(D[q]===undefined||d<D[q]){D[q]=d;P[q]=k;if(!A.includes(q))A.push(q)}}}const r=[b];while(r[0]!=a&&P[r[0]])r.unshift(P[r[0]]);return r[0]==a?r:[a,b]}
+let rk='',pts=[],comp=[],tot=0;const G=[];
+const passo=[[0,0],[-25,-13],[-31,11],[-57,-3]];
+function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=M.pos(mapa[b.pos]||mapa[cen]);return(b.pos==cen||!b.pos)?[p[0]+62,p[1]+72,0]:[p[0]+10,p[1]+46,0]}
+ const id=b.pos+'>'+b.alvo;if(id!=rk){rk=id;pts=rota(mapa,J.S.hex,b.pos||cen,b.alvo).map(k=>{const p=M.pos(mapa[k]);return[p[0],p[1]+40]});if((b.pos||cen)==cen)pts[0]=[pts[0][0]+72,pts[0][1]+30];comp=[0];for(let i=1;i<pts.length;i++)comp.push(comp[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));tot=comp.at(-1)}
+ const par=Math.max(.1,tot-(b.est=='lobos'?100:104)),v=Math.max(46,par/(b.s*.62)),d=b.est=='lobos'?par:Math.min(par,b.p*v);
+ // chegou na borda do hexágono novo: procura de um lado para o outro até o tempo acabar
+ let i=1;while(i<pts.length-1&&comp[i]<d)i++;const f=(d-comp[i-1])/(comp[i]-comp[i-1]||1);let x=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,y=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f;
+ if(b.est=='indo'&&d>=par){const s=(b.p-par/v)*.55;x+=Math.sin(s)*30;y+=Math.sin(s*1.7)*12}return[x,y,b.est=='lobos'?2:1,pts.at(-1)]}
+function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
+ for(let i=0;i<n;i++){const o=passo[i],parado=L[2]!=1,x=L[0]+(L[2]==2?[0,-16,-4,-30][i]*dir:parado?[0,31,-33,56][i]:o[0]*dir),y=L[1]+(L[2]==2?[-4,-22,16,2][i]:parado?[0,-15,13,6][i]:o[1]);let q=G[i];if(!q)q=G[i]={x,y,d:0,v:dir<0,an:0};const dx=x-q.x,dy=y-q.y,D=Math.hypot(dx,dy),pas=Math.min(D,dt*(58+r1(i)*10)*Math.max(1,vel)*(D>240?3:D>90?1.7:1));
+  if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;if(Math.abs(dx)>3)q.v=dx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.i=i}return G}
+export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;const S=J.S,A=[],b=S.bat;
+ for(const k in S.hex){const h=S.hex[k];if(!h.rev)continue;const c=J.mapa[k],[X,Y]=M.pos(c);
+  if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
+  if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
+  for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
+ for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,'andar',72,66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
+ A.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1]());passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
+function fogo(g,x,y,e,n){if(RM.matches)return;const t=T(),l=.75+.25*Math.sin(t*9+n)*Math.sin(t*5.3),R=62*e*(.92+.08*l);g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,2,x,y,R);q.addColorStop(0,`rgb(255 150 50/${.20*l})`);q.addColorStop(1,'rgb(255 120 30/0)');g.fillStyle=q;g.beginPath();g.ellipse(x,y,R,R*.7,0,0,7);g.fill();g.restore();
+ for(let i=0;i<5;i++){const f=((t*.23+i/5+n*.13)%1),a=Math.sin(Math.PI*Math.min(1,f*1.15))*.20;if(a<=0)continue;g.fillStyle=`rgb(214 208 196/${a})`;const s=Math.round((2.5+f*8)*e);const px=Math.round(x+(f*f*26+Math.sin(t*1.3+i*2)*3)*e),py=Math.round(y-10-f*66*e);g.beginPath();g.ellipse(px,py,s,s*.8,0,0,7);g.fill()}}
+// bandos de pássaros que cruzam o mapa de vez em quando
+const BY=[0,0,17,-3];
+function passaros(g,J){if(RM.matches)return;const t=T(),c=26,n=Math.floor(t/c),f=(t%c)/15;if(f>1)return;const[X,Y]=M.pos(J.mapa[K(...CEN)]),e=r1(n)<.5?1:-1,yy=Y-260+r1(n+3)*380;for(let i=0;i<4;i++){const l=Math.ceil(i/2)*(i%2?1:-1),x=X+e*(-1000+f*2000-Math.abs(l)*44),y=yy+l*30+Math.sin(t*1.1+i)*7,q=[0,1,2,3][(t*8+i*1.7|0)%4],pl=Math.sin(t*.9+i)>.75?3:q;g.fillStyle='rgb(28 38 16/.16)';g.beginPath();g.ellipse(x,y+120,9,3.4,0,0,7);g.fill();quadro(g,'bichos',84,72,3,pl,x,y+BY[pl]*-1,.62,e<0)}}
+export const agora=()=>tempo;

@@ -10,7 +10,7 @@ export function nova(semente,herda){mapa=criarMundo(semente,D.LOBOS);
  for(const k in D.RES)S.res[k]=0;Object.assign(S.res,{frutas:15,agua:15,madeira:10,fibras:10});
  for(const c of Object.values(mapa))S.hex[K(c.x,c.z)]={rev:c.r<=1,lobos:c.lobos};
  hx(K(...CEN)).ob={id:'acampamento',nv:1,occ:4,tn:0,n:0};suja();return S}
-export function usar(s,aplicaCanal){S=s;mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);suja()}
+export function usar(s,aplicaCanal){S=s;S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);suja()}
 // ---------- consultas ----------
 let _ob=null;const suja=()=>{_ob=null;mudou=true};
 export const obras=()=>_ob||(_ob=Object.entries(S.hex).filter(([,h])=>h.ob).map(([k,h])=>({k,h,o:h.ob,d:D.OBRAS[h.ob.id]})));
@@ -26,6 +26,7 @@ export const revelado=t=>Object.keys(S.hex).some(k=>S.hex[k].rev&&!S.hex[k].lobo
 export function teto(r){let c=D.CAP0;for(const b of obras()){if(b.o.id=='acampamento')c+=20*(b.o.nv-1);if(b.o.id=='armazem')c+=80*b.o.nv;if(b.d?.p?.[r]||(r=='graos'&&b.d?.grao))c+=20*b.o.nv}return c}
 export const valor=r=>r=='graos'?(S.feito.pao?2:1):S.feito[{peixe:'peixeassado',carne:'carneassada',frutas:'frutaseca'}[r]]?1.5:1;
 export const comida=()=>D.COMIDAS.reduce((a,r)=>a+S.res[r]*valor(r),0);
+export const fazSuco=()=>!!S.feito.suco&&S.suco!==false;
 export const frio=()=>S.est==3&&S.frio>0;
 export const fator=()=>(S.luto>0?.8:1)*(frio()?.7:1);
 export function distF(k){const c=mapa[k];let d=c.r;for(const b of obras())if(b.o.id=='armazem')d=Math.min(d,dist([c.x,c.z],[mapa[b.k].x,mapa[b.k].z]));d=Math.max(1,d);return d<=1?1:(1-.05*(d-1))*(1+D.TRANSP[S.est])}
@@ -33,7 +34,7 @@ const est=r=>(D.MOD[r]||[1,1,1,1])[S.est];
 export function producaoDe(b){const f=fator()*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k),r={};if(b.d.p)for(const k in b.d.p)r[k]=b.d.p[k]*f*est(k);if(b.d.grao)r.graos=S.est==2?b.d.grao*f*((b.o.g||0)/2)*(b.h.canal!=null?1.25:1):0;return r}
 export function producaoMao(k){const f=fator()*S.mao[k]*(k=='agua'&&S.feito.balde?2:1),r={};for(const q in D.MAO[k].p)r[q]=D.MAO[k].p[q]*f*est(q);return r}
 export function taxas(){const r={};for(const k in D.RES)r[k]=0;const j=p=>{for(const k in p)r[k]+=p[k]};for(const k in S.mao)if(S.mao[k])j(producaoMao(k));for(const b of obras())if(b.o.n&&b.d)j(producaoDe(b));
- if(S.feito.aguaboa){r.agua+=r.aguaimp;r.aguaimp=0}const p=pop();r.comida=D.COMIDAS.reduce((a,k)=>a+r[k]*valor(k),0)-p;r.agua-=p*(S.est==1?1.25:1);if(S.est==3&&S.feito.fogo)r.madeira-=p*.5;return r}
+ if(S.feito.aguaboa){r.agua+=r.aguaimp;r.aguaimp=0}const p=pop();r.comida=D.COMIDAS.reduce((a,k)=>a+r[k]*valor(k),0)-p;const sd=p*(S.est==1?1.25:1);if(fazSuco()&&S.res.frutas>.01&&S.res.agua>.01){const x=sd/D.SUCO.agua;r.agua-=x;r.comida+=x*(D.SUCO.comida-valor('frutas'))}else r.agua-=sd;if(S.est==3&&S.feito.fogo)r.madeira-=p*.5;return r}
 // ---------- pessoas ----------
 function tiraTrabalhador(){const L=[];for(const k in S.mao)for(let i=0;i<S.mao[k];i++)L.push(()=>S.mao[k]--);for(const b of obras())if(temVaga(b.d))for(let i=0;i<b.o.n;i++)L.push(()=>b.o.n--);if(S.bat.est=='livre')for(let i=0;i<S.bat.n;i++)L.push(()=>S.bat.n--);if(L.length)L[Math.random()*L.length|0]()}
 function tiraMorador(){const c=obras().filter(b=>b.o.occ>0);if(c.length)c[Math.random()*c.length|0].o.occ--}
@@ -105,8 +106,9 @@ export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  for(const k in S.mao)if(S.mao[k])add(producaoMao(k));
  for(const b of obras()){if(!b.d)continue;if(b.o.n)add(producaoDe(b));if(b.d.grao&&S.est<2)b.o.g=Math.min(S.est+1,(b.o.g||0)+b.o.n/D.vagas(b.o.nv)*m/S.dur)}
  // consumo
- const p=pop(),V=comida(),quer=p*m;if(V<=quer){for(const r of D.COMIDAS)S.res[r]=0;S.fome+=dt}else{for(const r of D.COMIDAS)S.res[r]-=S.res[r]*quer/V;S.fome=0}
- let ag=p*m*(S.est==1?1.25:1);if(S.res.agua>=ag){S.res.agua-=ag;S.sede=0;S.impT=0}else{ag-=S.res.agua;S.res.agua=0;if(S.res.aguaimp>=ag){S.res.aguaimp-=ag;S.sede=0;S.impT+=dt;if(S.impT>=120){S.impT=0;adoece(Math.max(1,Math.floor(p/6)))}}else S.sede+=dt}
+ const p=pop();let quer=p*m,ag=p*m*(S.est==1?1.25:1);if(fazSuco()){const x=Math.max(0,Math.min(ag/D.SUCO.agua,S.res.frutas,S.res.agua));S.res.frutas-=x;S.res.agua-=x;quer-=x*D.SUCO.comida;ag-=x*D.SUCO.agua}
+ const V=comida();if(V<=quer){for(const r of D.COMIDAS)S.res[r]=0;S.fome+=dt}else{for(const r of D.COMIDAS)S.res[r]-=S.res[r]*quer/V;S.fome=0}
+ if(S.res.agua>=ag){S.res.agua-=ag;S.sede=0;S.impT=0}else{ag-=S.res.agua;S.res.agua=0;if(S.res.aguaimp>=ag){S.res.aguaimp-=ag;S.sede=0;S.impT+=dt;if(S.impT>=120){S.impT=0;adoece(Math.max(1,Math.floor(p/6)))}}else S.sede+=dt}
  if(S.fome>=90){S.fome=30;morre(1,'de fome')}if(S.sede>=75){S.sede=30;morre(1,'de sede')}
  // frio
  if(S.est==3){const l=p*.5*m;if(S.feito.fogo&&S.res.madeira>=l){S.res.madeira-=l;S.frio=0}else{S.frio=1;S.frioT+=dt;if(S.frioT>=120){S.frioT=0;let q=Math.max(1,Math.floor(p/6));if(S.feito.roupa){S.roupaA=!S.roupaA;q=q==1?(S.roupaA?1:0):Math.ceil(q/2)}adoece(q)}}}else S.frio=0;
