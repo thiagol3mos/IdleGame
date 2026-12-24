@@ -69,7 +69,7 @@ function fimObra(k){const h=hx(k),o=h.obra;h.obra=null;mudou=true;if(o.id=='cana
  if(o.nv==1){h.ob={id:o.id,nv:1,n:0,occ:0,tn:0};if(D.OBRAS[o.id].porto){h.ob.b={};h.ob.troca={leva:'madeira',traz:'pedra'};const p=mapa[k],q=viz(p.x,p.z).map(p=>K(...p)).filter(k=>mapa[k]?.t=='~');q.forEach(revelaMar)}else if(temVaga(D.OBRAS[o.id])&&livres()>0)h.ob.n=1}else h.ob.nv=o.nv;
  _ob=null;diz(`${o.id=='acampamento'?'Acampamento':D.OBRAS[o.id].n}: ${o.nv==1?'pronto para usar':'chegou ao nível '+o.nv}.`,'bom')}
 // ---------- misturas ----------
-const USAVEL=new Set([...D.RECEITAS.flatMap(r=>[r[0],r[1]]).filter(k=>D.ITENS[k]),...Object.keys(D.FORCA),'infusao','remedio']);
+const USAVEL=new Set([...D.RECEITAS.flatMap(r=>[r[0],r[1]]).filter(k=>D.ITENS[k]),...Object.keys(D.FORCA),...Object.keys(D.MANTO),'infusao','remedio']);
 export const guarda=k=>USAVEL.has(k);
 export const qtd=k=>D.ITENS[k]?S.itens[k]||0:S.res[k];
 const gasta=(k,n=1)=>{if(D.ITENS[k])S.itens[k]-=n;else S.res[k]-=n};
@@ -88,7 +88,10 @@ export function automatico(k){if(!S.conhec[k])return null;const p=plano(k);if(!p
 export function tratar(tipo){if((S.itens[tipo]||0)<1)return;const d=tipo=='infusao'?S.doentes.filter(d=>!d.inf&&!d.cura).sort((a,b)=>a.t-b.t)[0]:S.doentes.filter(d=>!d.cura).sort((a,b)=>a.t-b.t)[0];if(!d)return;S.itens[tipo]--;if(tipo=='infusao'){d.inf=true;d.t+=300}else d.cura=120}
 // ---------- batedores ----------
 export function armas(n=S.bat.n){const L=[];for(const a of['arco','lanca','machado'])for(let i=0;i<(S.itens[a]||0)&&L.length<n;i++)L.push(a);while(L.length<n)L.push(null);return L}
-export const forca=()=>armas().reduce((a,x)=>a+(x?D.FORCA[x]:1),0);
+// um manto por batedor, os melhores primeiro
+export function mantos(n=S.bat.n){const L=[];for(const m in D.MANTO)for(let i=0;i<(S.itens[m]||0)&&L.length<n;i++)L.push(m);return L}
+export const forca=()=>armas().reduce((a,x)=>a+(x?D.FORCA[x]:1),0)+mantos().reduce((a,m)=>a+D.MANTO[m],0);
+export const grande=k=>Math.max(hx(k).lobos,mapa[k].lobos0||0)>=D.GRANDE;
 export const forcaLobos=k=>Math.ceil(hx(k).lobos*(S.est==3?1.5:1));
 export const vizLivre=k=>{const c=mapa[k];return viz(c.x,c.z).some(p=>{const h=S.hex[K(...p)];return h?.rev&&!h.lobos&&mapa[K(...p)].t!='~'})};
 export const podeExplorar=k=>{const h=hx(k);return h&&mapa[k].t!='~'&&S.feito.batedores&&S.bat.est=='livre'&&S.bat.n>0&&(!h.rev||h.lobos>0)&&vizLivre(k)};
@@ -97,11 +100,11 @@ export function explorar(k){if(!podeExplorar(k))return;S.bat.est='indo';S.bat.al
 export function recuar(){if(S.bat.est=='livre')return;S.bat.est='livre';S.bat.alvo=null;S.bat.auto=false;S.bat.pos=K(...CEN)}
 // deixa a alcateia marcada no mapa e fica por perto; explorar sozinhos continua como estava
 export function ignorar(){if(S.bat.est!='lobos')return;S.bat.est='livre';S.bat.alvo=null;anota(S.bat.auto?'Os batedores contornaram os lobos e seguiram explorando.':'Os batedores se afastaram dos lobos e esperam por perto.')}
-export function atacar(){if(S.bat.est!='lobos')return;const k=S.bat.alvo,L=forcaLobos(k),F=forca(),n=S.bat.n,A=armas(),sob=F>L?Math.min(n,F-L):0,mortos=n-sob;
- A.slice(sob).forEach(a=>a&&S.itens[a]--);S.bat.est='livre';S.bat.alvo=null;
+export function atacar(){if(S.bat.est!='lobos')return;const k=S.bat.alvo,L=forcaLobos(k),F=forca(),n=S.bat.n,A=armas(),M=mantos(),gr=grande(k),sob=F>L?Math.min(n,F-L):0,mortos=n-sob;
+ A.slice(sob).forEach(a=>a&&S.itens[a]--);M.slice(sob).forEach(m=>S.itens[m]--);S.bat.est='livre';S.bat.alvo=null;
  if(F>=L)hx(k).lobos=0;else hx(k).lobos=Math.max(1,Math.round((L-F)/(S.est==3?1.5:1)));
  if(F>L)diz(`Vitória contra os lobos! ${sob==n?'Ninguém morreu.':''}`,'bom');else if(F==L)diz('Os lobos morreram, mas nenhum batedor voltou.','ruim');else diz('Os lobos venceram. Nenhum batedor voltou.','ruim');
- if(mortos)morre(mortos,'na luta','bat');if(sob){S.bat.pos=k;achado(k)}else{S.bat.pos=K(...CEN);S.bat.auto=false}mudou=true}
+ if(mortos)morre(mortos,'na luta','bat');if(sob){S.bat.pos=k;const traz=r=>{if(S.res[r]>teto(r)-1)return false;S.res[r]++;return true};if(traz('pele'))diz('Os batedores trouxeram uma pele de lobo.','bom');if(gr&&Math.random()<D.ALFA&&traz('pelealfa'))diz('Era a alcateia de um alfa! Os batedores trouxeram a pele dele.','desc');achado(k)}else{S.bat.pos=K(...CEN);S.bat.auto=false}mudou=true}
 function achado(k){const h=hx(k);if(mapa[k].t!='U'||h.achado)return;h.achado=1;const r=D.RECEITAS.filter(x=>!S.conhec[x[2]]);if(r.length&&Math.random()<.6){const x=r[Math.random()*Math.min(8,r.length)|0];S.dicas[x[2]]=1;diz(`Desenho nas ruínas: ${D.nome(x[0])} com ${D.nome(x[1]).toLowerCase()} faz alguma coisa.`,'bom')}else{for(const x of['madeira','pedra','fibras'])S.res[x]=Math.min(teto(x),S.res[x]+30);diz('As ruínas guardavam madeira, pedra e fibras.','bom')}}
 function chega(){const k=S.bat.alvo,h=hx(k),c=mapa[k];if(!h.rev){h.rev=true;mudou=true;if('QSMVGC'.includes(c.t)&&!S['viu'+c.t]){S['viu'+c.t]=1;diz(`Os batedores acharam: ${D.TERR[c.t].toLowerCase()}.`,'bom')}}if(h.lobos){S.bat.est='lobos';diz('Lobos avistados! Os batedores esperam a sua ordem.','ruim')}else{S.bat.est='livre';S.bat.pos=k;S.bat.alvo=null;achado(k)}}
 function proximo(){const L=Object.keys(S.hex).filter(k=>!S.hex[k].rev&&mapa[k].t!='~'&&vizLivre(k));if(!L.length){S.bat.auto=false;return}const p=mapa[S.bat.pos]||mapa[K(...CEN)];L.sort((a,b)=>mapa[a].r-mapa[b].r||dist([p.x,p.z],[mapa[a].x,mapa[a].z])-dist([p.x,p.z],[mapa[b].x,mapa[b].z]));explorar(L[0])}
