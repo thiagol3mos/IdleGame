@@ -3,6 +3,11 @@ import {C,AP,K,viz,hexd,campo,ss,cl,anel,RAIO,CEN,preparar} from './motor.js';
 export const W=311,H=357,AX=155,AY=205,CW=292,RH=167.5,LX=13.6*CW,LY=2420;
 export const pos=c=>[CW*(c.x-CEN[0]+RAIO+.55+(c.z&1)/2)+10,225+RH*(c.z-CEN[1]+RAIO)];
 const IMG={},DAD={};let NZ,RAL;
+// inverno: a mesma arte coberta de neve. frio = o desenho que está sendo montado é o nevado
+const NEVE='ade1 ade2 agua1 agua2 armazem2 barreiro1 barreiro2 barreiro3 base1 base2 base3 basek caca1s caca2s caca3s camp casa1 casa2 casa3 casan2 caverna1 caverna2 caverna3 cemiterio chu1 chu2 curandeiro2 fertil1 fertil2 fertil3 floresta1 floresta2 floresta3 ic3 ic32 ilha irr1 irr1b irr2 irr2b irr3 irr3b irr4 irr4b irr5 irr5b irr6 irr6b lago1 lago2 lago3 mo1 montanha1 montanha2 montanha3 monumento mv1 mv2 oA1 oA12 oA2 oA22 oA32 oA3s oB1 oB12 oB2 oB22 oC1 oC2 obarreiro obarreiro2 ocaverna ocaverna2 omontanha omontanha2 opantano opantano2 pad1 pad2 pantano1 pantano2 pantano3 pedreira1 pedreira2 pedreira3 pier planicie1 planicie2 planicie3 poco1 poco2 pomar1 pomar2 pomar3 por1 por2 ruinas1 ruinas2 ruinas3 vulcao1 vulcao2 vulcao3'.split(' '),NEV={};let frio=0,nevePronta=false,neveK=0;
+const IM=k=>(frio&&NEV[k])||IMG[k],cp=()=>frio?'im1':'img',relva=()=>frio?DAD.neve:DAD.grama;
+export const temNeve=()=>nevePronta;
+export async function nevar(){if(nevePronta)return;await Promise.all([...NEVE.map(async k=>{NEV[k]=await carrega('assets/neve/'+k+'.webp')}),carrega('assets/t_neve.webp').then(i=>{DAD.neve=dados(i)})]);nevePronta=true}
 const TILES=['planicie','floresta','pomar','fertil','pedreira','barreiro','montanha','caverna','pantano','ruinas','vulcao','deserto','duna','base','casa','lago'].flatMap(n=>[1,2,3].map(i=>n+i)).concat(['oA1','oA2','oB1','oB2','oC1','oC2','ic3','irr1','irr2','irr3','irr4','irr5','irr6','camp','obarreiro','opantano','omontanha','ocaverna','basek','cemiterio','monumento','andar','bichos','trabalho','mo1','mv1','mv2','pad1','pad2','ade1','ade2','chu1','chu2','oA12','oA22','oA32','oB12','oB22','obarreiro2','ic32','opantano2','omontanha2','ocaverna2','irr1b','irr2b','irr3b','irr4b','irr5b','irr6b','poco1','poco2','por1','por2','pier','bpescaf','bpescat','bcargaf','bcargat','bolheirof','bolheirot','ilha','naufragio','peixe1','peixe2','peixe3','agua1','agua2','roda1','roda2','pas1','pas2','caca1s','caca2s','caca3s','oA3s','olaria','oficina','casan2','armazem2','curandeiro2']);
 const TEX=['grama','laranja','duna','cinza','areia','raso','lago','mar'];
 const carrega=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('imagem '+src));i.src=src});
@@ -12,7 +17,7 @@ export async function carregar(prog){let n=0;const L=[...TILES.map(t=>[t,t+'.web
  for(const t of TEX)DAD[t]=dados(IMG['t_'+t]);for(const t of['lago1','lago2','lago3','oB1','oB12'])DAD['d_'+t]=dados(IMG['d_'+t]);
  const r=dados(IMG.ruido);NZ=new Float32Array(262144);RAL=new Float32Array(262144);for(let i=0;i<262144;i++){NZ[i]=(r[i*4]-128)/32;RAL[i]=(r[i*4+1]-128)/32}}
 const MKN=["floresta1","floresta2","floresta3","pomar1","pomar2","pomar3","fertil1","fertil2","fertil3","pantano1","pantano2","pantano3","ruinas1","ruinas2","ruinas3","caca1s","caca2s","caca3s","oA3s","oA1","oA2","ic3","camp","oC1","opantano","irr1","irr2","irr3","irr4","irr5","irr6","ocaverna","omontanha","olaria","curandeiro2","montanha1","montanha2","montanha3","caverna1","caverna2","caverna3","mo1","mv1","mv2","pad1","pad2","ade1","ade2","chu1","chu2","oA22","oA12","oA32","ic32","opantano2","omontanha2","ocaverna2","irr1b","irr2b","irr3b","irr4b","irr5b","irr6b"],MK={};
-const px=k=>DAD['p_'+k]||(DAD['p_'+k]=dados(IMG[k]));
+const px=k=>{const q=(frio?'n_':'p_')+k;return DAD[q]||(DAD[q]=dados(IM(k)))};
 const FAM={P:'planicie',A:'planicie',F:'floresta',O:'pomar',G:'fertil',C:'caca',Q:'pedreira',B:'barreiro',M:'montanha',V:'caverna',S:'pantano',U:'ruinas',X:'vulcao',E:'deserto',D:'duna'};
 const CHAO={X:'cinza',D:'duna',E:'laranja'},RANK={X:0,D:1,E:2};
 const rnd=n=>{const v=Math.sin(n*12.9898)*43758.5453;return Math.abs(v)%1};
@@ -24,7 +29,7 @@ function tela(d){const c=document.createElement('canvas');c.width=W;c.height=H;c
 function grade(o){for(let i=0;i<W*H;i++){const l=ss(.013,.006,Math.abs(AP-HH[i]-.002))*.4;if(l&&o[i*4+3]>150){o[i*4]+=(36-o[i*4])*l;o[i*4+1]+=(46-o[i*4+1])*l;o[i*4+2]+=(28-o[i*4+2])*l}}}
 function agua(c){const [X,Y]=pos(c).map(Math.round),kk=c.t=='K',base=px('base'+c.v),b2=kk?px('basek'):base,o=new Uint8ClampedArray(b2),w=new Float32Array(W*H).fill(9),s=new Float32Array(W*H).fill(9),wr=new Float32Array(W*H).fill(9),lim=.874,temC=c.lig.some(l=>l.canal);
  for(let i=0;i<W*H;i++)if(HH[i]<.93){const r=campo(c,PX[i],PZ[i]);w[i]=r[0];s[i]=r[1];if(temC)wr[i]=campo(c,PX[i],PZ[i],true)[0]}
- const L=DAD.lago,RS=DAD.raso,MR=DAD.mar,AR=DAD.areia,GR=DAD.grama,q=[0,0,0];
+ const L=DAD.lago,RS=DAD.raso,MR=DAD.mar,AR=DAD.areia,GR=relva(),q=[0,0,0];
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,h=HH[i];if(h>=lim)continue;const j=mundoI(x,y,X,Y),n=NZ[j],r=RAL[j],wi=w[i],si=s[i],WX=X+x-AX,WY=Y+y-AY,t=j*4,b=i*4;let fz=1,up=y>5?w[i-6*W]:9,lip;
   {const va=base[b+3]<215||h>.835;for(let k=0;k<3;k++)q[k]=va?GR[t+k]:base[b+k]}
   if(kk){const e=ss(.10,.02,AP-h),lm=.80+.10*n;let k=ss(.02,-.02,si-lm);k=Math.max(k,ss(1.2,1.6,r+.4*n)*ss(1.12,.82,si)*.9);k*=1-ss(1.35,1.7,-r)*ss(.6,.8,si)*.95;const sc=ss(.16,0,Math.abs(si-lm))*.3,um=1-ss(.62,.8,si)*.14,SE=[172,158,96];
@@ -41,33 +46,33 @@ function agua(c){const [X,Y]=pos(c).map(Math.round),kk=c.t=='K',base=px('base'+c
 function enfeites(cv,c,w){const g=cv.getContext('2d'),P=[];let n=c.x*31+c.z*57;const R=()=>rnd(++n*1.7);
  for(let t=0;t<900&&P.length<5;t++){const x=20+R()*(W-40)|0,y=AY-100+R()*200|0,i=y*W+x;if(w[i]>.01&&w[i]<.06&&HH[i]<.74&&P.every(p=>(p[0]-x)**2+(p[1]-y)**2>900))P.push([x,y])}
  P.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>{if(i%3!=1)for(let k=0;k<1+R()*2.4;k++){const a=x+R()*14-7,b=y+R()*6-3,r=3+R()*4;for(const [d,f,co]of[[2,1.15,'#423a26'],[0,1,'#46423a'],[-1,.8,'#8c8a80'],[-2,.45,'#b6b6ac']]){g.fillStyle=co;g.beginPath();g.ellipse(a,b+d,r*f,r*.68*f,0,0,7);g.fill()}}
-  else for(let k=0;k<8;k++){const a=x+R()*16-8,h=10+R()*12,d=R()*10-5;g.strokeStyle=['#46602c','#5c7a34','#789446'][k%3];g.lineWidth=1.6;g.beginPath();g.moveTo(a,y+3);g.lineTo(a+d,y-h);g.stroke();if(k%3==1){g.strokeStyle='#683a22';g.lineWidth=3;g.beginPath();g.moveTo(a+d,y-h);g.lineTo(a+d,y-h+5);g.stroke()}}})}
+  else for(let k=0;k<8;k++){const a=x+R()*16-8,h=10+R()*12,d=R()*10-5;g.strokeStyle=(frio?['#7d6238','#967848','#b39a68']:['#46602c','#5c7a34','#789446'])[k%3];g.lineWidth=1.6;g.beginPath();g.moveTo(a,y+3);g.lineTo(a+d,y-h);g.stroke();if(k%3==1){g.strokeStyle='#683a22';g.lineWidth=3;g.beginPath();g.moveTo(a+d,y-h);g.lineTo(a+d,y-h+5);g.stroke()}}})}
 // cabana de pesca: madeira, barco e varal ficam sempre por cima da água
 const obra=(x,y,r,g,b)=>b<r+22&&r>g-5&&(y<-50?x>-68&&x<52&&y>-114:y<-28?x>-70&&x<99:y<26?x>(y>-6?-91:-70)&&x<113:y<50?x>-91&&x<64:y<62&&x>-72&&x<57);
-function lago(c,nome){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray(px(nome)),D=DAD['d_'+nome],L=DAD.lago,S=c.saida||[];
+function lago(c,nome){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray(px(nome)),O0=DAD['p_'+nome]||(DAD['p_'+nome]=dados(IMG[nome])),D=DAD['d_'+nome],L=DAD.lago,S=c.saida||[];
  if(S.length){const u=new Float32Array(W*H).fill(9),M=new Float32Array(W*H),Cn=new Float32Array(W*H);
-  for(let i=0;i<W*H;i++){if(HH[i]>.874)continue;const x=i%W,y=i/W|0,n=NZ[mundoI(x,y,X,Y)],wl=(D[i*4]-128)/168.6;let v=wl,mu=0;for(const q of S){const e=C[q.d],al=PX[i]*e[0]+PZ[i]*e[1],pe=Math.abs(PX[i]*e[1]-PZ[i]*e[0]);if(al<.22)continue;const lar=q.canal?.105+.05*ss(.66,.36,al):.2+.16*ss(.66,.36,al),wr=pe-lar+n*.012,k=.16*cl((.866-al)/.28)+1e-6,h=Math.max(k-Math.abs(v-wr),0)/k,nv=Math.min(v,wr)-h*h*k/4,m=ss(0,.012,v-nv)*ss(.34,.42,al);if(m>mu){mu=m;Cn[i]=q.canal?ss(.5,.62,al):0}if(ss(.34,.42,al)>0)v=nv;else v=Math.min(v,wl)}u[i]=v;M[i]=ss(0,.02,wl-v)>0?Math.max(mu,ss(.22,.27,Math.max(...S.map(q=>PX[i]*C[q.d][0]+PZ[i]*C[q.d][1])))):0;if(nome=='oB1'&&obra(x-AX,y-AY,o[i*4],o[i*4+1],o[i*4+2]))M[i]=0;if(nome=='oB12'&&D[i*4+1]>128)M[i]=0;if(wl<0)M[i]*=1-ss(0,-.06,wl)*(1-ss(.25,.62,Math.max(...S.map(q=>PX[i]*C[q.d][0]+PZ[i]*C[q.d][1]))))}
+  for(let i=0;i<W*H;i++){if(HH[i]>.874)continue;const x=i%W,y=i/W|0,n=NZ[mundoI(x,y,X,Y)],wl=(D[i*4]-128)/168.6;let v=wl,mu=0;for(const q of S){const e=C[q.d],al=PX[i]*e[0]+PZ[i]*e[1],pe=Math.abs(PX[i]*e[1]-PZ[i]*e[0]);if(al<.22)continue;const lar=q.canal?.105+.05*ss(.66,.36,al):.2+.16*ss(.66,.36,al),wr=pe-lar+n*.012,k=.16*cl((.866-al)/.28)+1e-6,h=Math.max(k-Math.abs(v-wr),0)/k,nv=Math.min(v,wr)-h*h*k/4,m=ss(0,.012,v-nv)*ss(.34,.42,al);if(m>mu){mu=m;Cn[i]=q.canal?ss(.5,.62,al):0}if(ss(.34,.42,al)>0)v=nv;else v=Math.min(v,wl)}u[i]=v;M[i]=ss(0,.02,wl-v)>0?Math.max(mu,ss(.22,.27,Math.max(...S.map(q=>PX[i]*C[q.d][0]+PZ[i]*C[q.d][1])))):0;if(nome=='oB1'&&obra(x-AX,y-AY,O0[i*4],O0[i*4+1],O0[i*4+2]))M[i]=0;if(nome=='oB12'&&D[i*4+1]>128)M[i]=0;if(wl<0)M[i]*=1-ss(0,-.06,wl)*(1-ss(.25,.62,Math.max(...S.map(q=>PX[i]*C[q.d][0]+PZ[i]*C[q.d][1]))))}
   // a margem também precisa entrar na área nova
   for(let i=0;i<W*H;i++){if(!M[i]||HH[i]>.874)continue;const x=i%W,y=i/W|0,j=mundoI(x,y,X,Y),n=NZ[j],r=RAL[j],cn=Cn[i],k=ss(.085,.06,u[i]+.022*n+.01*r)*(1-cn)+ss(.125,.07,u[i]+.022*n+.012*r)*cn,mg=.95+.06*n+.08*r,te=.92+.1*n+.13*r,a=ss(.012,-.012,u[i]),up=u[Math.max(0,i-6*W)],lip=u[i]<0&&up>0,v=.8+.45*rnd(Math.floor((X+x-AX)/3)),li=Math.exp(-(((u[i]+.045+.01*n)/.01)**2))*.4,br=1+.1*ss(-.1,-.01,u[i]);
    for(let m=0;m<3;m++){let q=o[i*4+m];q=q*(1-k)+([160,132,88][m]*mg*(1-cn)+[120,84,52][m]*te*cn)*k;let A=L[j*4+m]*br;A=A*(1-li)+[170,206,222][m]*li;q=q*(1-a)+A*a;if(lip)q=[92,66,44][m]*v;o[i*4+m]=o[i*4+m]*(1-M[i])+q*M[i]}}}
  grade(o);return tela(o)}
 function seco(c,mapa){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray(px(FAM[c.t]+c.v)),N=viz(c.x,c.z).map(p=>mapa[K(...p)]);
- for(let i=0;i<W*H;i++){if(HH[i]>.885||o[i*4+3]<100)continue;const x=i%W,y=i/W|0,j=mundoI(x,y,X,Y),n=NZ[j],r=RAL[j];for(let d=0;d<6;d++){const v=N[d];if(!v||v.t=='~'||v.t==c.t)continue;if(CHAO[v.t]&&RANK[v.t]>RANK[c.t])continue;const D=AP-(PX[i]*C[d][0]+PZ[i]*C[d][1]);if(D>.45)continue;const k=Math.max(ss(-.02,.02,.045+.12*n-D),ss(1.35,1.75,r+.5*n)*ss(.36,.04,D)*.9,ss(.03,.0,D));if(k<=0)continue;const T=DAD[CHAO[v.t]||'grama'];for(let m=0;m<3;m++)o[i*4+m]=o[i*4+m]*(1-k)+T[j*4+m]*k}}
+ for(let i=0;i<W*H;i++){if(HH[i]>.885||o[i*4+3]<100)continue;const x=i%W,y=i/W|0,j=mundoI(x,y,X,Y),n=NZ[j],r=RAL[j];for(let d=0;d<6;d++){const v=N[d];if(!v||v.t=='~'||v.t==c.t)continue;if(CHAO[v.t]&&RANK[v.t]>RANK[c.t])continue;const D=AP-(PX[i]*C[d][0]+PZ[i]*C[d][1]);if(D>.45)continue;const k=Math.max(ss(-.02,.02,.045+.12*n-D),ss(1.35,1.75,r+.5*n)*ss(.36,.04,D)*.9,ss(.03,.0,D));if(k<=0)continue;const T=CHAO[v.t]&&!(frio&&v.t=='X')?DAD[CHAO[v.t]]:relva();for(let m=0;m<3;m++)o[i*4+m]=o[i*4+m]*(1-k)+T[j*4+m]*k}}
  grade(o);return tela(o)}
 function mar(c){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray(W*H*4),M=DAD.mar;for(let y=60;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,topo=HH[i]<.876,lad=!topo&&y>AY&&Math.abs(x-AX)<=147&&y<=AY+148-Math.abs(x-AX)*.436;if(!topo&&!lad)continue;const t=mundoI(x,y,X,Y)*4,f=topo?1:.55;o[i*4]=M[t]*f;o[i*4+1]=M[t+1]*f;o[i*4+2]=M[t+2]*f;o[i*4+3]=255}grade(o);return tela(o)}
 // imagem pronta de um hexágono; h = estado salvo dele
 export function imagem(c,h,mapa){const ob=h&&h.ob;
- if(c.t=='~')return c.img||(c.img=mar(c));
- if(c.t=='R'||c.t=='K')return c.img||(c.img=agua(c));
- if(c.t=='L'){const n=ob?ob.nv>=2?'oB12':'oB1':'lago'+c.v;if(c.imgN!=n||!c.img){c.imgN=n;c.img=lago(c,n)}return c.img}
- if(CHAO[c.t])return c.img||(c.img=seco(c,mapa));
- if(c.t=='A')return IMG.camp;if(c.t=='C'||(ob&&NIVEL[ob.id])||(ob&&ob.nv>=2&&IMG[nomeDe(c,h)]))return IMG[nomeDe(c,h)];
- if(ob){if(ob.id=='casa')return IMG['casa'+c.v];if(ob.id=='plantacao')return h.canal!=null?IMG['irr'+((h.canal+1)%6+1)]:IMG.ic3;if(ob.id=='mina')return IMG[c.t=='V'?'ocaverna':'omontanha'];return IMG[OB_IMG[ob.id]]}
- return IMG[FAM[c.t]+c.v]}
+ if(c.t=='~')return c.img||(c.img=mar(c));const q=cp();
+ if(c.t=='R'||c.t=='K')return c[q]||(c[q]=agua(c));
+ if(c.t=='L'){const n=ob?ob.nv>=2?'oB12':'oB1':'lago'+c.v;if(c[q+'N']!=n||!c[q]){c[q+'N']=n;c[q]=lago(c,n)}return c[q]}
+ if(CHAO[c.t])return c[q]||(c[q]=seco(c,mapa));
+ if(c.t=='A')return IM('camp');if(c.t=='C'||(ob&&NIVEL[ob.id])||(ob&&ob.nv>=2&&IMG[nomeDe(c,h)]))return IM(nomeDe(c,h));
+ if(ob){if(ob.id=='casa')return IM('casa'+c.v);if(ob.id=='plantacao')return h.canal!=null?IM('irr'+((h.canal+1)%6+1)):IM('ic3');if(ob.id=='mina')return IM(c.t=='V'?'ocaverna':'omontanha');return IM(OB_IMG[ob.id])}
+ return IM(FAM[c.t]+c.v)}
 const NIVEL={moinho:['mo1','mv1','mv2'],padaria:['pad1','pad2'],adega:['ade1','ade2'],churrasqueira:['chu1','chu2'],poco:['poco1','poco2']};
 export function nomeDe(c,h){const ob=h?.ob;if(ob&&c.t=='R')return'rio';if(c.t=='K'||c.t=='~')return'costa';if(ob&&NIVEL[ob.id])return NIVEL[ob.id][Math.min(ob.nv,NIVEL[ob.id].length)-1];if(c.t=='A')return'camp';if(c.t=='C')return ob?ob.nv>=2?'oA32':'oA3s':'caca'+c.v+'s';if(!ob)return FAM[c.t]+c.v;const n2=ob.nv>=2&&{casa:'casan2',armazem:'armazem2',curandeiro:'curandeiro2',coleta:'oA22',pesca:'oB12',lenhador:'oA12',pedreira:'oB22',argila:'obarreiro2',pantano:'opantano2',mina:c.t=='V'?'ocaverna2':'omontanha2',plantacao:h.canal!=null?'irr'+((h.canal+1)%6+1)+'b':'ic32'}[ob.id];if(n2)return n2;if(ob.id=='casa')return'casa'+c.v;if(ob.id=='plantacao')return h.canal!=null?'irr'+((h.canal+1)%6+1):'ic3';if(ob.id=='mina')return c.t=='V'?'ocaverna':'omontanha';return OB_IMG[ob.id]}
 export const OB_IMG={};
-export function aplicarCanal(mapa,c,d){const n=mapa[K(...viz(c.x,c.z)[d])],op=(d+3)%6;if(!n)return;if(n.t=='L'){(n.saida??=[]).push({d:op,canal:true})}else if(n.t=='R'){n.lig.push({a:n.rioDe,b:op,ra:.16,rb:.105,canal:true});preparar(n)}n.img=null}
+export function aplicarCanal(mapa,c,d){const n=mapa[K(...viz(c.x,c.z)[d])],op=(d+3)%6;if(!n)return;if(n.t=='L'){(n.saida??=[]).push({d:op,canal:true})}else if(n.t=='R'){n.lig.push({a:n.rioDe,b:op,ra:.16,rb:.105,canal:true});preparar(n)}n.img=n.im1=null}
 // ---------- máscaras do movimento (metade do tamanho): R folhas, G água, B fogo ----------
 const HW=156,HH2=179;let mkc=null,mx;
 const vazia=()=>{const c=document.createElement('canvas');c.width=HW;c.height=HH2;return c};
@@ -86,8 +91,8 @@ export function margem(c){if(c.lm)return c.lm;const W1=(x,y)=>{const a=Math.abs(
  if(m.p.length<2){const L=[];for(let y=-90;y<=100;y+=8)for(let x=-110;x<=110;x+=8){const u=(x-m.x)*m.f,v=y-m.y;if(u>-52&&u<62&&v<16&&v>-60)continue;if(ok(x,y)&&ok(x+16,y+4)&&[.3,.5,.7,.85].every(t=>W1(m.x-10*m.f+(x-m.x+10*m.f)*t,m.y+(y-m.y)*t)[0]>.02))L.push([Math.hypot(x-m.x,y-m.y),x,y])}L.sort((a,b)=>a[0]-b[0]);for(const[,x,y]of L){if(m.p.length>2)break;if(m.p.every(r=>Math.hypot(r[0]-x,r[1]-y)>24&&Math.hypot(r[2]-x,r[3]-y)>24))m.p.push([x,y,x+16,y+4])}}return c.lm=m}
 export const mascara=()=>mkc;
 let est=null,ec;
-export function redesenhar(mapa,hex){if(!est){est=document.createElement('canvas');est.width=Math.ceil(LX);est.height=LY;ec=est.getContext('2d')}ec.clearRect(0,0,est.width,est.height);if(!mkc){mkc=document.createElement('canvas');mkc.width=Math.ceil(LX/2);mkc.height=LY/2;mx=mkc.getContext('2d')}mx.clearRect(0,0,mkc.width,mkc.height);
- Object.values(mapa).filter(c=>hex[K(c.x,c.z)]?.rev).sort((a,b)=>a.z-b.z||a.x-b.x).forEach(c=>{const [X,Y]=pos(c);const h=hex[K(c.x,c.z)],im=imagem(c,h,mapa);ec.drawImage(im,Math.round(X)-AX,Math.round(Y)-AY);mx.drawImage(mascDe(c,h,im),(Math.round(X)-AX)/2,(Math.round(Y)-AY)/2)});return est}
+export function redesenhar(mapa,hex,neve=0){neveK=nevePronta?neve:0;if(!est){est=document.createElement('canvas');est.width=Math.ceil(LX);est.height=LY;ec=est.getContext('2d')}ec.clearRect(0,0,est.width,est.height);if(!mkc){mkc=document.createElement('canvas');mkc.width=Math.ceil(LX/2);mkc.height=LY/2;mx=mkc.getContext('2d')}mx.clearRect(0,0,mkc.width,mkc.height);
+ Object.values(mapa).filter(c=>hex[K(c.x,c.z)]?.rev).sort((a,b)=>a.z-b.z||a.x-b.x).forEach(c=>{const [X,Y]=pos(c);const h=hex[K(c.x,c.z)],im=imagem(c,h,mapa);if(neveK<1)ec.drawImage(im,Math.round(X)-AX,Math.round(Y)-AY);if(neveK){frio=1;const nv=imagem(c,h,mapa);frio=0;ec.globalAlpha=neveK;ec.drawImage(nv,Math.round(X)-AX,Math.round(Y)-AY);ec.globalAlpha=1}mx.drawImage(mascDe(c,h,im),(Math.round(X)-AX)/2,(Math.round(Y)-AY)/2)});return est}
 export const HX=[[0,-116],[146,-52],[146,52],[0,116],[-146,52],[-146,-52]];
 export function achar(mapa,x,y){for(const c of Object.values(mapa)){const [X,Y]=pos(c),p=y-Y,a=Math.abs(p);if(Math.abs(x-X)>147||a>117)continue;const Z=Math.sign(p)*(a<=52?a/52*.5:.5+(a-52)/64*.5);if(hexd((x-X)/146*AP,Z)<AP)return c}return null}
-export const img=k=>IMG[k];
+export const img=k=>(neveK>=.5&&NEV[k])||IMG[k];

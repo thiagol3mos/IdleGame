@@ -148,3 +148,7 @@ function fogo(g,x,y,e,n){if(RM.matches)return;const t=T(),l=.75+.25*Math.sin(t*9
 const BY=[0,0,17,-3];
 function passaros(g,J){if(RM.matches)return;const t=T(),c=26,n=Math.floor(t/c),f=(t%c)/15;if(f>1)return;const[X,Y]=M.pos(J.mapa[K(...CEN)]),e=r1(n)<.5?1:-1,yy=Y-260+r1(n+3)*380;for(let i=0;i<4;i++){const l=Math.ceil(i/2)*(i%2?1:-1),x=X+e*(-1000+f*2000-Math.abs(l)*44),y=yy+l*30+Math.sin(t*1.1+i)*7,q=[0,1,2,3][(t*8+i*1.7|0)%4],pl=Math.sin(t*.9+i)>.75?3:q;g.fillStyle='rgb(28 38 16/.16)';g.beginPath();g.ellipse(x,y+120,9,3.4,0,0,7);g.fill();quadro(g,'bichos',84,72,3,pl,x,y+BY[pl]*-1,.62,e<0)}}
 export const agora=()=>tempo;
+
+// flocos de neve: ficam na frente do mapa e acompanham um pouco a câmera
+const FL=[];let nf=0;
+export function flocos(g,w,h,d,k,dt,cam){nf+=(k-nf)*Math.min(1,dt*.8);if(nf<.02||RM.matches)return;const W=w/d,H=h/d,n=Math.min(110,W*H/7000)*nf|0;while(FL.length<n)FL.push({x:Math.random(),y:Math.random(),r:.9+Math.random()*1.7,f:Math.random()*7});g.save();g.setTransform(d,0,0,d,0,0);g.fillStyle='rgb(255 255 255/.85)';const z=cam.z;for(let i=0;i<n;i++){const p=FL[i];p.y+=dt*(.035+p.r*.022);p.x+=dt*(.008+Math.sin(tempo*.7+p.f)*.012);const X=((p.x*W-cam.x*z*.25*p.r)%W+W)%W,Y=((p.y*H-cam.y*z*.25*p.r)%H+H)%H;g.beginPath();g.arc(X,Y,p.r,0,7);g.fill()}g.restore()}

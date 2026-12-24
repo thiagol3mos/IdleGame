@@ -51,7 +51,10 @@ export function morre(q,como,quem){for(let i=0;i<q;i++){if(pop()<=0)break;tiraMo
  S.luto=tem('cemiterio')?D.LUTO/2:D.LUTO;diz(`${q==1?'Morreu 1 pessoa':'Morreram '+q+' pessoas'} ${como}.`,'ruim');if(pop()<=0&&!S.fim){S.fim=true;diz('A vila acabou.','ruim')}}
 function adoece(q){let n=0;for(let i=0;i<q&&S.doentes.length<pop();i++){if(livres()<=0)tiraTrabalhador();if(livres()<=0)break;S.doentes.push({t:300,inf:false,cura:0});n++}if(n)diz(n==1?'1 pessoa adoeceu.':n+' pessoas adoeceram.','ruim')}
 export const porMao=(k,d)=>{if(d>0&&(livres()<=0||S.mao[k]>=vagasMao(k)))return;if(d<0&&S.mao[k]<=0)return;S.mao[k]+=d};
-export const porObra=(k,d)=>{const o=hx(k).ob;if(D.OBRAS[o.id].porto)return;if(d>0&&(livres()<=0||o.n>=D.vagas(o.nv)))return;if(d<0&&o.n<=0)return;o.n+=d};
+// a plantação fecha no inverno: quem estava nela volta para o acampamento e fica livre
+export const fechada=id=>!!D.OBRAS[id]?.grao&&S.est==3;
+function inverno(){let q=0;for(const b of obras())if(b.d?.grao&&b.o.n){q+=b.o.n;b.o.n=0}if(q){mudou=true;diz(`A plantação fechou para o inverno. ${q==1?'1 pessoa voltou':q+' pessoas voltaram'} para o acampamento.`)}}
+export const porObra=(k,d)=>{const o=hx(k).ob;if(fechada(o.id))return;if(D.OBRAS[o.id].porto)return;if(d>0&&(livres()<=0||o.n>=D.vagas(o.nv)))return;if(d<0&&o.n<=0)return;o.n+=d};
 export const porBat=d=>{if(S.bat.est!='livre')return;if(d>0&&(livres()<=0||S.bat.n>=4))return;if(d<0&&S.bat.n<=0)return;S.bat.n+=d};
 // ---------- construções ----------
 export function custo(id,nv){if(id=='acampamento'){const f=1.6**(nv-2);return{madeira:Math.round(30*f),fibras:Math.round(30*f)}}if(id=='canal')return{madeira:20,fibras:10};const f=1.6**(nv-1)*(nv==1?1.5**obrasDe(id):1),r={};for(const k in D.OBRAS[id].c)r[k]=Math.round(D.OBRAS[id].c[k]*f);return r}
@@ -78,7 +81,15 @@ export const par=(a,b)=>[a,b].sort().join('+');
 export function misturar(a,b){if(a==b?qtd(a)<2:(qtd(a)<1||qtd(b)<1))return{r:'falta'};if(S.falhas.includes(par(a,b)))return{r:'repetida'};gasta(a);gasta(b);const r=receita(a,b);if(!r){S.falhas.push(par(a,b));anota(`Misturamos ${D.nome(a).toLowerCase()} com ${D.nome(b).toLowerCase()}. Não deu em nada.`,'nada');return{r:'falhou'}}return{r:'ok',k:r[2],...ganha(r[2])}}
 // o valor em conhec é a ordem da descoberta: 1, 2, 3...
 const proxima=()=>Math.max(0,...Object.values(S.conhec))+1;
-function ganha(k){const novo=!S.conhec[k],lib=!S.feito[k];S.conhec[k]??=proxima();S.feito[k]=1;if(guarda(k))S.itens[k]=(S.itens[k]||0)+1;if(novo){const r=D.RECEITAS.find(r=>r[2]==k),m=x=>D.nome(x).toLowerCase();S.quandoD[k]=S.ano*4+S.est;diz(`Misturamos ${m(r[0])} com ${m(r[1])} e descobrimos ${D.ARTIGO[k]}! ${D.ITENS[k][1]}.`,'desc')}return{novo,lib}}
+// dicas no diário: a cada 10 minutos sem descobrir nada, um convite para testar. Nunca entrega a receita inteira
+export function possiveis(){const t=k=>D.ITENS[k]?S.conhec[k]:S.visto[k];return D.RECEITAS.filter(r=>!S.conhec[r[2]]&&t(r[0])&&t(r[1])).map(r=>r[2])}
+export function frases(k){const r=D.RECEITAS.find(r=>r[2]==k),m=x=>D.nome(x).toLowerCase(),[a,b]=r,L=[['como',`Como poderíamos ${k=='batedores'?'formar um grupo de batedores':'criar '+D.umNome(k)}?`]];
+ if(a==b)L.push(['iguais','Você já tentou misturar dois ingredientes iguais?'],['iguais',`E se a gente juntasse duas porções iguais de ${D.tipo(a)}?`]);
+ else L.push(['misto',`Experimente misturar ${m(a)} com ${D.tipo(b)}, para ver o que sai!`],['misto',`Experimente misturar ${m(b)} com ${D.tipo(a)}, para ver o que sai!`],['tipos',`E se a gente juntasse ${D.tipo(a)} com ${D.tipo(b)=='algo'+D.tipo(a).slice(4)?'outra coisa do mesmo tipo':D.tipo(b)}?`]);
+ for(const x of new Set([a,b]))L.push(['uso',`Será que já descobrimos tudo o que dá para fazer com ${m(x)}?`]);return L}
+export function dica(){const V=S.dicasV??=[],P=possiveis();if(!P.length)return;const T=P.flatMap(k=>frases(k).map(([t,x])=>({k,t,x}))),N=T.filter(q=>!V.includes(q.x)),tipos=[...new Set(N.map(q=>q.t))];if(!N.length){S.dicasV=[];return}
+ const t=tipos.filter(t=>t!=S.dicaT);const u=(t.length?t:tipos)[Math.random()*(t.length||tipos.length)|0],C=N.filter(q=>q.t==u),q=C[Math.random()*C.length|0];S.dicaT=u;V.push(q.x);if(u=='como')(S.nomeD??={})[q.k]=1;diz(q.x,'dic')}
+function ganha(k){const novo=!S.conhec[k],lib=!S.feito[k];S.conhec[k]??=proxima();S.feito[k]=1;if(guarda(k))S.itens[k]=(S.itens[k]||0)+1;if(novo){S.tDica=0;const r=D.RECEITAS.find(r=>r[2]==k),m=x=>D.nome(x).toLowerCase();S.quandoD[k]=S.ano*4+S.est;diz(`Misturamos ${m(r[0])} com ${m(r[1])} e descobrimos ${D.ARTIGO[k]}! ${D.ITENS[k][1]}.`,'desc')}return{novo,lib}}
 // plano do botão automático: tudo que precisa ser misturado antes
 export function plano(k){const inv={},cr={},antes=[],falta={},q=x=>x in inv?inv[x]:(inv[x]=Math.floor(qtd(x)+1e-9));let ok=true;
  const quer=(x,topo)=>{if(!topo&&q(x)>=1){inv[x]--;if(!D.ITENS[x])cr[x]=(cr[x]||0)+1;return}if(!D.ITENS[x]){cr[x]=(cr[x]||0)+1;falta[x]=(falta[x]||0)+1;ok=false;return}if(!topo&&!S.conhec[x]){falta[x]=(falta[x]||0)+1;ok=false;return}const r=D.RECEITAS.find(z=>z[2]==x);quer(r[0]);quer(r[1]);if(!topo)antes.push(x)};
@@ -106,7 +117,7 @@ export function atacar(){if(S.bat.est!='lobos')return;const k=S.bat.alvo,L=forca
  if(F>L)diz(`Vitória contra os lobos! ${sob==n?'Ninguém morreu.':''}`,'bom');else if(F==L)diz('Os lobos morreram, mas nenhum batedor voltou.','ruim');else diz('Os lobos venceram. Nenhum batedor voltou.','ruim');
  if(mortos)morre(mortos,'na luta','bat');if(sob){S.bat.pos=k;const traz=r=>{if(S.res[r]>teto(r)-1)return false;S.res[r]++;return true};if(traz('pele'))diz('Os batedores trouxeram uma pele de lobo.','bom');if(gr&&Math.random()<D.ALFA&&traz('pelealfa'))diz('Era a alcateia de um alfa! Os batedores trouxeram a pele dele.','desc');achado(k)}else{S.bat.pos=K(...CEN);S.bat.auto=false}mudou=true}
 function achado(k){const h=hx(k);if(mapa[k].t!='U'||h.achado)return;h.achado=1;const r=D.RECEITAS.filter(x=>!S.conhec[x[2]]);if(r.length&&Math.random()<.6){const x=r[Math.random()*Math.min(8,r.length)|0];S.dicas[x[2]]=1;diz(`Desenho nas ruínas: ${D.nome(x[0])} com ${D.nome(x[1]).toLowerCase()} faz alguma coisa.`,'bom')}else{for(const x of['madeira','pedra','fibras'])S.res[x]=Math.min(teto(x),S.res[x]+30);diz('As ruínas guardavam madeira, pedra e fibras.','bom')}}
-function chega(){const k=S.bat.alvo,h=hx(k),c=mapa[k];if(!h.rev){h.rev=true;mudou=true;if('QSMVGC'.includes(c.t)&&!S['viu'+c.t]){S['viu'+c.t]=1;diz(`Os batedores acharam: ${D.TERR[c.t].toLowerCase()}.`,'bom')}}if(h.lobos){S.bat.est='lobos';diz('Lobos avistados! Os batedores esperam a sua ordem.','ruim')}else{S.bat.est='livre';S.bat.pos=k;S.bat.alvo=null;achado(k)}}
+function chega(){const k=S.bat.alvo,h=hx(k),c=mapa[k];if(!h.rev){h.rev=true;mudou=true;if('QSMVGC'.includes(c.t)&&!S['viu'+c.t]){S['viu'+c.t]=1;diz('MV'.includes(c.t)?`Os batedores acharam ${c.t=='M'?'uma montanha':'uma caverna'} com pedras esverdeadas: é minério de cobre!`:`Os batedores acharam: ${D.TERR[c.t].toLowerCase()}.`,'bom')}}if(h.lobos){S.bat.est='lobos';diz('Lobos avistados! Os batedores esperam a sua ordem.','ruim')}else{S.bat.est='livre';S.bat.pos=k;S.bat.alvo=null;achado(k)}}
 function proximo(){const L=Object.keys(S.hex).filter(k=>!S.hex[k].rev&&mapa[k].t!='~'&&vizLivre(k));if(!L.length){S.bat.auto=false;return}const p=mapa[S.bat.pos]||mapa[K(...CEN)];L.sort((a,b)=>mapa[a].r-mapa[b].r||dist([p.x,p.z],[mapa[a].x,mapa[a].z])-dist([p.x,p.z],[mapa[b].x,mapa[b].z]));explorar(L[0])}
 // ---------- porto e mar ----------
 // 13 casas de mar: 4 cardumes, 2 naufrágios e a vila da ilha, sempre longe da costa quando dá
@@ -142,7 +153,8 @@ export function iniciarPassagem(){if(S.passagem||S.era>1||requisitos().some(r=>!
 // fora = jogo fechado: devolve false quando a crise deve esperar o jogador
 export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  if(fora){if(bebida()<=.01&&!(S.res.aguaimp>1)||comida()<=.01)return false;if(S.est==3&&(!S.feito.fogo||S.res.madeira<=.01))return false;if(S.doentes.some(d=>!d.cura&&d.t<=dt+1))return false;const tx=taxas(),pr=Object.keys(D.RES).filter(r=>tx[r]>.001);if(!Object.values(S.hex).some(h=>h.obra)&&!S.passagem&&S.bat.est!='indo'&&!pr.some(r=>S.res[r]<teto(r)-.01)&&!(lotacao()>pop()))return false}
- S.t+=m/S.dur;if(S.t>=1){S.t-=1;S.est=(S.est+1)%4;if(S.est==0)S.ano++;if(S.est==3)for(const b of obras())b.o.g=0;S.frioT=0;diz(`Começou: ${D.ESTACOES[S.est].toLowerCase()}.`)}
+ S.t+=m/S.dur;if(S.t>=1){S.t-=1;S.est=(S.est+1)%4;if(S.est==0)S.ano++;if(S.est==3)for(const b of obras())b.o.g=0;S.frioT=0;diz(`Começou: ${D.ESTACOES[S.est].toLowerCase()}.`);if(S.est==0&&obras().some(b=>b.d?.grao))diz('A plantação reabriu: é hora de plantar.','bom')}
+ if(S.est==3)inverno();
  // produção
  const add=p=>{for(const k in p){if(k=='aguaimp'&&S.feito.aguaboa)S.res.agua=Math.min(teto('agua'),S.res.agua+p[k]*m);else if(S.res[k]<teto(k))S.res[k]=Math.min(teto(k),S.res[k]+p[k]*m)}};
  for(const k in S.mao)if(S.mao[k])add(producaoMao(k));
@@ -150,7 +162,7 @@ export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  // moinho, padaria e adega: gastam e fazem ao mesmo tempo; sem ingrediente ou com o estoque cheio, param
  for(const id of['moinho','padaria','adega','churrasqueira'])for(const b of obras())if(b.o.id==id){if(!b.o.n){b.o.ef=1;continue}const c=conversao(b);let e=1;for(const r in c.de)if(c.de[r]>0)e=!pode('obra',r)?0:Math.min(e,S.res[r]/(c.de[r]*m));for(const r in c.para)if(c.para[r]>0)e=Math.min(e,(teto(r)-S.res[r])/(c.para[r]*m));e=Math.max(0,Math.min(1,e));for(const r in c.de)S.res[r]=Math.max(0,S.res[r]-c.de[r]*m*e);for(const r in c.para)S.res[r]+=c.para[r]*m*e;b.o.ef=(b.o.ef??1)*.8+e*.2}
  for(const b of obras())if(b.d?.porto)passoPorto(b,dt);
- for(const r in S.res)if(S.res[r]>.01)S.visto[r]=1;
+ for(const r in S.res)if(S.res[r]>.01)S.visto[r]=1;if(!fora){S.tDica=(S.tDica||0)+dt;if(S.tDica>=D.DICA){S.tDica=0;dica()}}
  // consumo: o proibido só entra quando não há mais nada
  const p=pop();let quer=p*m,ag=p*m*(S.est==1?1.25:1);{const x=Math.max(0,Math.min((pode('vila','rsuco')?ag:ag-S.res.agua-S.res.aguaimp)/D.SUCO_AGUA,S.res.rsuco));S.res.rsuco-=x;quer-=x;ag=Math.max(0,ag-x*D.SUCO_AGUA)}S.apelou=0;
  for(const g of[...D.ORDEM.map(g=>g.filter(r=>pode('vila',r))),D.COMIDAS.filter(r=>r!='rsuco'&&!pode('vila',r))]){const V=g.reduce((a,r)=>a+S.res[r]*valor(r),0);if(quer<=0||V<=0)continue;const f=Math.min(1,quer/V);if(g.some(r=>!pode('vila',r)))S.apelou=1;for(const r of g)S.res[r]-=S.res[r]*f;quer-=V*f}if(quer>1e-9)S.fome+=dt;else S.fome=0;
