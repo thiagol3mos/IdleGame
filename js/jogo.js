@@ -168,3 +168,26 @@ export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  if(S.passagem){S.passagem.t+=dt;if(S.passagem.t>=S.passagem.s){S.passagem=null;S.era=2;diz('A vila chegou à Idade dos Metais!','bom')}}
  return !S.fim}
 export function avancar(seg,fora){let r=seg;const q=fora?2:1;while(r>0){const d=Math.min(q,r);if(!passo(d,fora))break;r-=d}return seg-r}
+
+// ---------- avisos em hexágono ----------
+// cada um: id, tipo (cor), ícone, relógio de 0 a 1 (quanto já passou), número no canto, título, texto e aonde ir
+export function alertas(){const L=[],p=pop();if(!p||S.fim)return L;const tx=taxas(),nm=r=>D.RES[r][0].toLowerCase(),lig=b=>D.nomeObra(b.o.id,b.o.nv,mapa[b.k].t);
+ if(S.bat.est=='lobos')L.push({id:'lobos',tipo:'perigo',ic:'lobo',n:forcaLobos(S.bat.alvo),t:'Lobos à frente',d:`Alcateia com força ${forcaLobos(S.bat.alvo)}. Seus batedores têm força ${forca()}.`,k:S.bat.alvo});
+ const seca=bebida()<=.01&&!(S.res.aguaimp>1),fome=comida()<=.01;
+ if(seca)L.push({id:'agua',tipo:'perigo',ic:'semagua',r:Math.min(1,S.sede/75),t:'Acabou a água',d:'Quando o relógio fechar, alguém morre de sede.',lado:1});
+ if(fome)L.push({id:'comida',tipo:'perigo',ic:'semcomida',r:Math.min(1,S.fome/90),t:'Acabou a comida',d:'Quando o relógio fechar, alguém morre de fome.',lado:1});
+ const dt=S.doentes.filter(d=>!d.cura);if(S.doentes.length){const g=[...dt].sort((a,b)=>a.t-b.t)[0];L.push({id:'doente',tipo:dt.length?'perigo':'calmo',ic:'doente',r:g?1-Math.max(0,Math.min(1,g.t/300)):0,n:S.doentes.length,t:S.doentes.length==1?'1 pessoa doente':S.doentes.length+' pessoas doentes',d:dt.length?'O relógio mostra o tempo que resta ao caso mais grave.':'Todos já estão em tratamento.',lado:1})}
+ if(frio())L.push({id:'frio',tipo:'frio',ic:'frio',r:Math.min(1,S.frioT/120),t:'A vila está com frio',d:S.feito.fogo?'Falta madeira para a fogueira. Quando o relógio fechar, alguém adoece.':'Ninguém sabe fazer fogo. Misture materiais na Enciclopédia.',lado:1});
+ // vai faltar em menos de 2 minutos
+ if(!seca){const v=tx.agua,q=S.res.agua+(tx.rsuco<0?S.res.rsuco*D.SUCO_AGUA:0);if(v<-.05&&q/-v<2)L.push({id:'agua',tipo:'aviso',ic:'agua',r:1-q/-v/2,t:'A água está acabando',d:`No ritmo de agora, dura ${Math.max(1,Math.round(q/-v*60))} segundos.`,lado:1})}
+ if(!fome){const v=tx.comida,q=comida();if(v<-.05&&q/-v<2)L.push({id:'comida',tipo:'aviso',ic:'frutas',r:1-q/-v/2,t:'A comida está acabando',d:`No ritmo de agora, dura ${Math.max(1,Math.round(q/-v*60))} segundos.`,lado:1})}
+ if(S.luto>0)L.push({id:'luto',tipo:'luto',ic:'luto',r:1-S.luto/(tem('cemiterio')?D.LUTO/2:D.LUTO),t:'Vila de luto',d:'O trabalho fica 20% mais lento até o relógio fechar.'});
+ // material que trava obra ou construção
+ const F={},poe=(r,k,x)=>{(F[r]??={k,q:[]}).q.push(x)};for(const k in S.hex){const o=S.hex[k].obra;if(o&&!o.pausa&&o.falta)poe(o.falta,k,'obra: '+(o.id=='canal'?'canal':o.id=='acampamento'?'acampamento':D.OBRAS[o.id].n.toLowerCase()))}
+ for(const b of obras()){if(b.o.faz?.falta)poe(b.o.faz.falta,b.k,'barco no porto');if(b.d?.conv&&b.o.n&&(b.o.ef??1)<.1){const c=conversao(b),r=Object.keys(b.d.conv.de).filter(r=>pode('obra',r)).find(r=>S.res[r]<.2&&!(b.d.assa&&r!='madeira'&&(S.res.carne+S.res.peixe)>.2));if(r)poe(r,b.k,lig(b).toLowerCase())}if(b.d?.cura&&b.o.n&&dt.length)for(const[r,q]of[['ervas',1],['agua',1],['madeira',2]])if(S.res[r]<q&&!(seca&&r=='agua')){poe(r,b.k,'curandeiro');break}}
+ for(const r in F){if(L.some(a=>a.id==r))continue;L.push({id:'f-'+r,tipo:'falta',ic:r,n:F[r].q.length>1?F[r].q.length:0,t:'Falta '+nm(r),d:'Parado por isso: '+[...new Set(F[r].q)].join(', ')+'.',k:F[r].k})}
+ // coisas a fazer, sem pressa
+ const cheio=Object.keys(D.RES).filter(r=>S.res[r]>=teto(r)-.01&&(tx[r]>.05||Object.keys(S.mao).some(m=>S.mao[m]&&D.MAO[m].p[r]>1)||obras().some(b=>b.o.n&&b.d?.p?.[r]>=1)));if(cheio.length)L.push({id:'cheio',tipo:'dica',ic:'cheio',n:cheio.length,t:'Estoque cheio',d:`${cheio.map(r=>D.RES[r][0]).join(', ')}. O que passa do limite se perde.`,lado:1});
+ const l=livres();if(l>0)L.push({id:'livre',tipo:'dica',ic:'parado',n:l,t:l==1?'1 pessoa sem trabalho':l+' pessoas sem trabalho',d:'Escolha uma tarefa para elas.',lado:1});
+ if(S.feito.cobre&&!S.passagem&&S.era==1&&!requisitos().some(r=>!r[1]))L.push({id:'metais',tipo:'bom',ic:'cobre',t:'Pronto para os Metais',d:'A vila já pode começar a passagem de época.',lado:1});
+ return L}
