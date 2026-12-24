@@ -52,6 +52,7 @@ let rk='',pts=[],comp=[],tot=0;const G=[];export const grupo=()=>G.map(q=>({x:q.
 const passo=[[0,0],[-25,-13],[-31,11],[-57,-3]];
 function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=M.pos(mapa[b.pos]||mapa[cen]);return(b.pos==cen||!b.pos)?[p[0]+62,p[1]+72,0]:[p[0]+10,p[1]+46,0]}
  const id=b.pos+'>'+b.alvo;if(id!=rk){rk=id;pts=rota(mapa,J.S.hex,b.pos||cen,b.alvo).map(k=>{const p=M.pos(mapa[k]);return[p[0],p[1]+40]});if((b.pos||cen)==cen)pts[0]=[pts[0][0]+72,pts[0][1]+30];comp=[0];for(let i=1;i<pts.length;i++)comp.push(comp[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));tot=comp.at(-1)}
+ if(pts.length<2)return[pts[0][0],pts[0][1],b.est=='lobos'?2:0,pts[0]];
  const par=Math.max(.1,tot-(b.est=='lobos'?100:104)),v=Math.max(46,par/(b.s*.62)),d=b.est=='lobos'?par:Math.min(par,b.p*v);
  // chegou na borda do hexágono novo: procura de um lado para o outro até o tempo acabar
  let i=1;while(i<pts.length-1&&comp[i]<d)i++;const f=(d-comp[i-1])/(comp[i]-comp[i-1]||1);let x=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,y=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f;

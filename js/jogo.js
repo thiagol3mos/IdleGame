@@ -95,6 +95,8 @@ export const podeExplorar=k=>{const h=hx(k);return h&&mapa[k].t!='~'&&S.feito.ba
 export const tempoExp=k=>hx(k).rev?10:20*mapa[k].r/Math.max(1,S.bat.n);
 export function explorar(k){if(!podeExplorar(k))return;S.bat.est='indo';S.bat.alvo=k;S.bat.p=0;S.bat.s=tempoExp(k)}
 export function recuar(){if(S.bat.est=='livre')return;S.bat.est='livre';S.bat.alvo=null;S.bat.auto=false;S.bat.pos=K(...CEN)}
+// deixa a alcateia marcada no mapa e fica por perto; explorar sozinhos continua como estava
+export function ignorar(){if(S.bat.est!='lobos')return;S.bat.est='livre';S.bat.alvo=null;anota(S.bat.auto?'Os batedores contornaram os lobos e seguiram explorando.':'Os batedores se afastaram dos lobos e esperam por perto.')}
 export function atacar(){if(S.bat.est!='lobos')return;const k=S.bat.alvo,L=forcaLobos(k),F=forca(),n=S.bat.n,A=armas(),sob=F>L?Math.min(n,F-L):0,mortos=n-sob;
  A.slice(sob).forEach(a=>a&&S.itens[a]--);S.bat.est='livre';S.bat.alvo=null;
  if(F>=L)hx(k).lobos=0;else hx(k).lobos=Math.max(1,Math.round((L-F)/(S.est==3?1.5:1)));
