@@ -90,3 +90,7 @@ b,h2,h3{font-weight:800}.ic{display:inline-block;background:url(assets/icones.we
 .fcad{position:absolute;right:22px;top:22px;width:42px;height:42px;padding:0;font-size:24px;z-index:2}
 @media(max-width:900px){#barra{bottom:calc(90px + env(safe-area-inset-bottom))}#caixa{left:8px;right:8px;width:auto;height:74px;bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:32px 1fr;gap:10px;padding:4px 10px}.lv{width:32px;height:38px}.lv:after{left:11px;right:5px}#zoom{bottom:calc(150px + env(safe-area-inset-bottom))}#caixa .tx span{font-size:14px}
  #janela .cad{width:calc(100% - 42px);height:calc(100dvh - 20px);justify-self:start;padding:8px 8px 8px 24px}.cad:before{left:6px;width:9px}.pag{padding:16px 12px 30px 34px;background:#ecdcb8 linear-gradient(90deg,transparent 21px,#d99a86 21px 23px,transparent 23px)}.pag h2{font-size:21px;padding-right:44px}.pag h3{margin-left:-6px;padding:3px 10px}.pag li{font-size:15px;line-height:21px}.pag li:before{left:-27px}.abas button{width:38px;font-size:15px}.abas .on{width:42px}.fcad{right:14px;top:14px}.ach{grid-template-columns:44px 1fr;gap:9px}}
+
+/* barra para fechar o painel da vila no celular */
+.fl{display:none}
+@media(max-width:900px){#lado{padding-top:0}.fl{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;background:var(--b1);margin:0 -18px 14px;padding:8px 12px 8px 18px;border-bottom:4px solid var(--bo)}.fl b{font-size:20px}.fl button{padding:10px 18px}}

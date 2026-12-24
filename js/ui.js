@@ -2,7 +2,7 @@
 import * as D from './dados.js';import * as J from './jogo.js';import * as N from './anima.js';import * as W from './nuvem.js';
 import * as M from './mapa.js';
 import {K,viz,CEN,lado} from './motor.js';import {POS,N as NI,LIN} from './icones.js';
-export const VERSAO='v9';
+export const VERSAO='v10';
 const $=s=>document.querySelector(s),cv=$('#mapa'),g=cv.getContext('2d'),CHAVE='idlegame.save.v1';
 let cam={x:0,y:0,z:.8},sel=null,modo=null,jan=null,est=null,vel=1,ab='mix',A=null,B=null,rec=null,msg=null,folha='dia',visto1=null,DPR=1,pronto=false;
 const f=(n,c=0)=>{const v=Math.abs(n)<.05?0:n;return v.toLocaleString('pt-BR',{maximumFractionDigits:c})},sinal=n=>n>.04?'+'+f(n,1):n<-.04?'−'+f(-n,1):'0',cor=n=>n>.04?'pos':n<-.04?'neg':'';
@@ -48,7 +48,7 @@ const VER={casa:[[0,'Nível 1'],[1,'Nível 2','casa2']],coleta:[[2,'Nível 1'],[
 // só as versões já descobertas; troca a cada 2 segundos
 const fotos=id=>{const L=VER[id].filter(([,,...r])=>r.every(x=>J.S.feito[x])),a=Math.floor(performance.now()/2000)%L.length;return`<span class="fotos">${L.map(([n],i)=>`<i class="${i==a?'v':''}" style="background-position:${n%7/6*100}% ${(n/7|0)/5*100}%"></i>`).join('')}${L.length>1?`<small>${L[a][1]}</small><s>${L.map((_,i)=>`<u class="${i==a?'v':''}"></u>`).join('')}</s>`:''}</span>`};
 const opObra=(id,k,foto)=>`<button class="op ${foto?'cf':''}" data-a="${k?'construir':'escolher'}" data-v="${id}">${foto?fotos(id):''}<b>${k?D.nomeObra(id,1,J.mapa[k].t):D.OBRAS[id].n}</b>${custoH(J.custo(id,1))}<span>${!k&&id=='moinho'?'Transforma grãos em farinha. Na planície, as pessoas empurram a pedra; no rio, a correnteza faz a força e rende 50% mais':D.descreve(id,1,k?J.mapa[k].t:'P')}. ${tempo(J.tempoObra(id,1))}.</span></button>`;
-function lateral(){const S=J.S,l=J.livres();let h=cartao();
+function lateral(){const S=J.S,l=J.livres();let h=`<div class="fl"><b>Vila</b>${bot('fecha-sel','','Fechar')}</div>`+cartao();
  if(S.doentes.length){const p=S.doentes.filter(d=>!d.cura).sort((a,b)=>a.t-b.t)[0];h+=`<div class="cartao ruim"><h2>Doentes: ${S.doentes.length}</h2><p>${p?'O mais grave tem '+tempo(p.t)+'.':'Todos em tratamento.'}</p><div class="ac">${bot('tratar','infusao',`Dar infusão (${S.itens.infusao||0})`,'',!(S.itens.infusao>0&&S.doentes.some(d=>!d.inf&&!d.cura)))}${bot('tratar','remedio',`Dar remédio (${S.itens.remedio||0})`,'',!(S.itens.remedio>0&&p))}</div></div>`}
  if(S.feito.cobre||S.passagem||S.era>1){h+=`<div class="cartao"><h2>Idade dos Metais</h2>${S.era>1?'<p>Sua vila chegou lá! A nova época vem na próxima versão do jogo.</p>':S.passagem?`<p>Faltam ${tempo(S.passagem.s-S.passagem.t)}.</p><div class="ba"><i style="width:${S.passagem.t/S.passagem.s*100}%"></i></div>`:J.requisitos().map(r=>`<p class="${r[1]?'pos':''}">${r[1]?'✓':'·'} ${r[0]}</p>`).join('')+`<div class="ac">${bot('passagem','','Começar a passagem','pri',J.requisitos().some(r=>!r[1]))}</div>`}</div>`}
  h+=`<h2>Trabalhadores</h2><div class="sub">${l==0?'Ninguém livre':l==1?'1 pessoa livre':l+' pessoas livres'}${S.luto>0?'. De luto: trabalho 20% mais lento':''}${J.frio()?'. Com frio: 30% mais lento':''}</div><h3>Coleta à mão</h3>`;
