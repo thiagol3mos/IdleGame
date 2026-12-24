@@ -3,24 +3,25 @@ J.defCanal(()=>{});let seed=+process.argv[2]||1;const verb=process.argv[3];
 let rs=seed;Math.random=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
 function roda(seed){J.nova(seed*991);const S=J.S;let T=0;const marco={};const M=k=>{if(!marco[k])marco[k]=(T/60).toFixed(1)};
  const alvo=(k,n)=>{while(S.mao[k]>n)J.porMao(k,-1);while(S.mao[k]<n&&J.livres()>0){const a=S.mao[k];J.porMao(k,1);if(a==S.mao[k])break}};
- const RECS=['fogo','corda','vara','casa','tocha','batedores','cesto','lasca','machado','tabua','casa2','lanca','balde','muda','frutaseca','peixeassado','forno','canoa','pedraerguida','carneassada','enxada','roupa','lapide','arco','cesto2','infusao','remedio','aguaboa','ceramica','farinha','suco','pao','roda','pas','cobre'];
- let mortosM=0;const pm={};
+ const RECS=['fogo','corda','vara','casa','tocha','batedores','cesto','lasca','machado','tabua','casa2','lanca','balde','muda','frutaseca','peixeassado','forno','canoa','pedraerguida','carneassada','enxada','roupa','lapide','arco','cesto2','infusao','remedio','aguaboa','ceramica','farinha','suco','pao','roda','barco','pas','cobre'];
+ let mortosM=0,viagens=0;const marca={};const pm={};
  while(T<3600*5&&!S.fim&&S.era==1){
   // descobertas
   for(const k of RECS)if(!S.feito[k]){const r=D.RECEITAS.find(x=>x[2]==k);const need=r[0]==r[1]?J.qtd(r[0])>=2:J.qtd(r[0])>=1&&J.qtd(r[1])>=1;if(need){J.misturar(r[0],r[1]);M(k)}else for(const i of r.slice(0,2))if(D.ITENS[i]&&S.conhec[i]&&(S.itens[i]||0)<(r[0]==r[1]?2:1))J.automatico(i);break}
   for(const a of['arco','lanca','machado'])if(S.conhec[a]&&J.armas(4).filter(x=>x&&D.FORCA[x]>=D.FORCA[a]).length<4&&S.res.madeira>8)J.automatico(a);
   // obras
   const emObra=Object.values(S.hex).filter(h=>h.obra).length,cont=id=>J.obras().filter(b=>b.o.id==id).length;
-  if(emObra<1){const inv=S.est==2&&S.t>.4||S.est==3;const quero=[['pesca',1],['casa',1],['coleta',1],['lenhador',1],['pedreira',1],['armazem',1],['casa',2],['churrasqueira',1],['caca',1],['pesca',2],['casa',3],['pantano',1],['armazem',2],['curandeiro',1],['argila',1],['plantacao',1],['moinho',1],['padaria',1],['adega',1],['plantacao',2],['coleta',2],['casa',4],['mina',1],['monumento',1]];
+  if(emObra<1){const inv=S.est==2&&S.t>.4||S.est==3;const quero=[['pesca',1],['casa',1],['coleta',1],['lenhador',1],['pedreira',1],['armazem',1],['casa',2],['poco',1],['churrasqueira',1],['caca',1],['pesca',2],['casa',3],['pantano',1],['armazem',2],['curandeiro',1],['argila',1],['plantacao',1],['moinho',1],['padaria',1],['adega',1],['plantacao',2],['coleta',2],['casa',4],['porto',1],['mina',1],['monumento',1]];
    for(const [id,n] of quero)if(cont(id)<n&&D.liberada(id,S.feito)){const k=Object.keys(S.hex).filter(k=>J.podeConstruir(k).some(p=>p.id==id&&p.ok)).sort((a,b)=>J.dist?0:0)[0];if(k&&!(id=='casa'&&J.comida()<8)){J.construir(k,id);break}}
    if(!Object.values(S.hex).some(h=>h.obra)){for(const b of J.obras()){const p=J.podeMelhorar(b.k);if(p&&!p.falta&&p.nv<=2&&['pesca','lenhador','coleta','casa','moinho'].includes(b.o.id)){J.melhorar(b.k);break}}}}
   // gente
   for(const k in S.mao)S.mao[k]=0;for(const b of J.obras())if(J.temVaga(b.d))b.o.n=0;if(S.bat.est=='livre')S.bat.n=0;
   const p=J.pop(),ob=id=>J.obras().filter(b=>b.o.id==id);const poe=(id)=>{for(const b of ob(id)){const a=b.o.n;J.porObra(b.k,1);if(b.o.n>a)return true}return false},mao=k=>{const a=S.mao[k];J.porMao(k,1);return S.mao[k]>a};
   if(process.env.CADEIA!='0'){const ch=(id,r,min)=>{const b=ob(id)[0];if(b&&Object.entries(b.d.conv.de).every(([x])=>S.res[x]>min)&&S.res[r]<J.teto(r)*.9)poe(id)};ch('padaria','rpao',3);ch('moinho','rfarinha',3);ch('adega','rsuco',8);if(S.res.carne+S.res.peixe>8&&S.res.madeira>4)poe('churrasqueira');if(ob('moinho').length&&J.comida()>p&&ob('plantacao').length&&S.est<3&&S.res.graos<J.teto('graos')*.9){poe('plantacao');poe('plantacao')}}
+  if(process.env.PORTO!='0')for(const b of ob('porto')){const o=b.o,q=t=>o.b?.[t]?.q||0;if(!o.faz&&J.totalBarcos(b.k)<D.cais(o.nv))J.fazerBarco(b.k,!q('olheiro')&&!J.temIlha()?'olheiro':!q('pesca')?'pesca':J.temIlha()&&!q('carga')?'carga':'pesca');for(const t of['pesca','olheiro','carga'])for(let i=0;i<2;i++)J.porBarco(b.k,t,1);if(q('olheiro')&&J.temIlha()&&Object.keys(S.hex).every(k=>J.mapa[k].t!='~'||S.hex[k].rev))J.desmancharBarco(b.k,'olheiro');const X=Object.keys(D.VALE).filter(r=>J.S.visto[r]&&r!='agua').sort((a,c)=>S.res[c]/J.teto(c)-S.res[a]/J.teto(a));o.troca.leva=X[0];o.troca.traz=X.filter(r=>['madeira','pedra','fibras','carne'].includes(r)).at(-1)||'pedra';if(o.b?.carga?.q)viagens=Math.max(viagens,o.b.carga.q);if(!marca.porto){marca.porto=1}}
   const cob=()=>J.taxas();let g=0;const folga=S.est==2?1.4:1.1;
   while(J.livres()>0&&g++<60){const t=cob();const cA=S.res.agua/J.teto('agua'),cF=Math.min(1,J.comida()/30);
-   if(t.agua<(cA>.8?-1:.3)&&mao('agua'))continue;if(t.comida<(cF>=1&&S.est!=3&&S.est!=2?-1:.5)&&(poe('pesca')||poe('caca')||poe('coleta')||mao('frutas')))continue;
+   if(t.agua<(cA>.8?-1:.3)&&(poe('poco')||mao('agua')))continue;if(t.comida<(cF>=1&&S.est!=3&&S.est!=2?-1:.5)&&(poe('pesca')||poe('caca')||poe('coleta')||mao('frutas')))continue;
    if(S.est==3&&S.feito.fogo&&t.madeira<0&&S.res.madeira<p*.5*8&&(poe('lenhador')||mao('madeira')))continue;
    if(S.feito.batedores&&S.bat.est=='livre'&&S.bat.n<(p>12?4:p>9?2:p>5?1:0)){J.porBat(1);continue}
    if(ob('curandeiro').length&&ob('curandeiro')[0].o.n<1&&S.doentes.length&&poe('curandeiro'))continue;
@@ -34,6 +35,6 @@ function roda(seed){J.nova(seed*991);const S=J.S;let T=0;const marco={};const M=
   J.avancar(5);T+=5;if(T%60==0)for(const r of['rfarinha','rpao','rsuco','graos','agua'])pm[r]=(pm[r]||0)+(S.res[r]>1);for(const r in S.res)if(!(S.res[r]>=-1e-6))throw Error('neg '+r+S.res[r]);if(J.livres()<0)throw Error('livres '+J.livres());
   if(verb&&T%300==0){const t=J.taxas();console.log((T/60)|0,D.ESTACOES[S.est],S.ano,'pop',J.pop()+'/'+J.lotacao(),'com',J.comida().toFixed(0),t.comida.toFixed(1),'ag',S.res.agua.toFixed(0),'mad',S.res.madeira.toFixed(0),'fib',S.res.fibras.toFixed(0),'ped',S.res.pedra.toFixed(0),'mort',S.mortos,'rev',Object.values(S.hex).filter(h=>h.rev).length,JSON.stringify(S.mao),J.obras().map(b=>b.o.id.slice(0,4)+b.o.nv+':'+(b.o.n||0)).join(' '))}
  }
- return{pm,fim:S.fim,era:S.era,min:(T/60)|0,mortos:S.mortos,pop:J.pop(),marco,log:S.log.slice(0,6)}}
+ return{barcos:J.obras().filter(b=>b.d?.porto).map(b=>JSON.stringify(Object.fromEntries(Object.entries(b.o.b||{}).map(([t,x])=>[t,x.q])))).join(' '),pm,fim:S.fim,era:S.era,min:(T/60)|0,mortos:S.mortos,pop:J.pop(),marco,log:S.log.slice(0,6)}}
 const rk=k=>{const [x,z]=k.split(',').map(Number),q=x-(z-(z&1))/2,dq=q-4,dr=z-8;return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr))};
-if(verb)console.log(JSON.stringify(roda(seed),null,0));else{const R=[];const t0=Date.now();for(let i=1;i<=12&&Date.now()-t0<150000;i++)R.push(roda(i));R.forEach(r=>console.log(r.fim?'FIM':'era'+r.era,r.min+'min','mortos',r.mortos,'pop',r.pop,'vara',r.marco.vara,'bat',r.marco.batedores,'mach',r.marco.machado,'arco',r.marco.arco,'cobre',r.marco.cobre,'pao',r.marco.pao,'mon',r.marco.monumento,'pas',r.marco.PASSAGEM,JSON.stringify(r.pm),r.fim?r.log[1]:''))}
+if(verb)console.log(JSON.stringify(roda(seed),null,0));else{const R=[];const t0=Date.now();for(let i=1;i<=12&&Date.now()-t0<150000;i++)R.push(roda(i));R.forEach(r=>console.log(r.fim?'FIM':'era'+r.era,r.min+'min','mortos',r.mortos,'pop',r.pop,'vara',r.marco.vara,'bat',r.marco.batedores,'mach',r.marco.machado,'arco',r.marco.arco,'cobre',r.marco.cobre,'pao',r.marco.pao,'mon',r.marco.monumento,'pas',r.marco.PASSAGEM,JSON.stringify(r.pm),r.barcos,r.fim?r.log[1]:''))}
