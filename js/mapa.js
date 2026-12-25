@@ -1,5 +1,5 @@
 // Desenho do mapa: monta cada hexágono uma vez e guarda pronto.
-import {C,AP,K,viz,hexd,campo,ss,cl,anel,RAIO,CEN,preparar} from './motor.js';
+import {C,AP,K,viz,hexd,campo,ss,cl,anel,RAIO,MUNDO,CEN,preparar} from './motor.js';
 export const W=311,H=357,AX=155,AY=205,CW=292,RH=167.5,LX=13.6*CW,LY=2420;
 export const pos=c=>[CW*(c.x-CEN[0]+RAIO+.55+(c.z&1)/2)+10,225+RH*(c.z-CEN[1]+RAIO)];
 const IMG={},DAD={};let NZ,RAL;
@@ -7,6 +7,7 @@ const IMG={},DAD={};let NZ,RAL;
 const NEVE='ade1 ade2 agua1 agua2 armazem2 barreiro1 barreiro2 barreiro3 base1 base2 base3 basek caca1s caca2s caca3s camp casa1 casa2 casa3 casan2 caverna1 caverna2 caverna3 cemiterio chu1 chu2 curandeiro2 fertil1 fertil2 fertil3 floresta1 floresta2 floresta3 ic3 ic32 ilha irr1 irr1b irr2 irr2b irr3 irr3b irr4 irr4b irr5 irr5b irr6 irr6b lago1 lago2 lago3 mo1 montanha1 montanha2 montanha3 monumento mv1 mv2 oA1 oA12 oA2 oA22 oA32 oA3s oB1 oB12 oB2 oB22 oC1 oC2 obarreiro obarreiro2 ocaverna ocaverna2 omontanha omontanha2 opantano opantano2 pad1 pad2 pantano1 pantano2 pantano3 pedreira1 pedreira2 pedreira3 pier planicie1 planicie2 planicie3 poco1 poco2 pomar1 pomar2 pomar3 por1 por2 ruinas1 ruinas2 ruinas3 vulcao1 vulcao2 vulcao3'.split(' '),NEV={};let frio=0,nevePronta=false,neveK=0;
 const IM=k=>(frio&&NEV[k])||IMG[k],cp=()=>frio?'im1':'img',relva=()=>frio?DAD.neve:DAD.grama;
 export const temNeve=()=>nevePronta;
+export const neve=k=>{neveK=nevePronta?k:0};export const neveAtual=()=>neveK;
 export async function nevar(){if(nevePronta)return;await Promise.all([...NEVE.map(async k=>{NEV[k]=await carrega('assets/neve/'+k+'.webp')}),carrega('assets/t_neve.webp').then(i=>{DAD.neve=dados(i)})]);nevePronta=true}
 const TILES=['planicie','floresta','pomar','fertil','pedreira','barreiro','montanha','caverna','pantano','ruinas','vulcao','deserto','duna','base','casa','lago'].flatMap(n=>[1,2,3].map(i=>n+i)).concat(['oA1','oA2','oB1','oB2','oC1','oC2','ic3','irr1','irr2','irr3','irr4','irr5','irr6','camp','obarreiro','opantano','omontanha','ocaverna','basek','cemiterio','monumento','andar','bichos','trabalho','mo1','mv1','mv2','pad1','pad2','ade1','ade2','chu1','chu2','oA12','oA22','oA32','oB12','oB22','obarreiro2','ic32','opantano2','omontanha2','ocaverna2','irr1b','irr2b','irr3b','irr4b','irr5b','irr6b','poco1','poco2','por1','por2','pier','bpescaf','bpescat','bcargaf','bcargat','bolheirof','bolheirot','ilha','naufragio','peixe1','peixe2','peixe3','agua1','agua2','roda1','roda2','pas1','pas2','caca1s','caca2s','caca3s','oA3s','olaria','oficina','casan2','armazem2','curandeiro2']);
 const TEX=['grama','laranja','duna','cinza','areia','raso','lago','mar'];
@@ -91,8 +92,28 @@ export function margem(c){if(c.lm)return c.lm;const W1=(x,y)=>{const a=Math.abs(
  if(m.p.length<2){const L=[];for(let y=-90;y<=100;y+=8)for(let x=-110;x<=110;x+=8){const u=(x-m.x)*m.f,v=y-m.y;if(u>-52&&u<62&&v<16&&v>-60)continue;if(ok(x,y)&&ok(x+16,y+4)&&[.3,.5,.7,.85].every(t=>W1(m.x-10*m.f+(x-m.x+10*m.f)*t,m.y+(y-m.y)*t)[0]>.02))L.push([Math.hypot(x-m.x,y-m.y),x,y])}L.sort((a,b)=>a[0]-b[0]);for(const[,x,y]of L){if(m.p.length>2)break;if(m.p.every(r=>Math.hypot(r[0]-x,r[1]-y)>24&&Math.hypot(r[2]-x,r[3]-y)>24))m.p.push([x,y,x+16,y+4])}}return c.lm=m}
 export const mascara=()=>mkc;
 let est=null,ec;
-export function redesenhar(mapa,hex,neve=0){neveK=nevePronta?neve:0;if(!est){est=document.createElement('canvas');est.width=Math.ceil(LX);est.height=LY;ec=est.getContext('2d')}ec.clearRect(0,0,est.width,est.height);if(!mkc){mkc=document.createElement('canvas');mkc.width=Math.ceil(LX/2);mkc.height=LY/2;mx=mkc.getContext('2d')}mx.clearRect(0,0,mkc.width,mkc.height);
- Object.values(mapa).filter(c=>hex[K(c.x,c.z)]?.rev).sort((a,b)=>a.z-b.z||a.x-b.x).forEach(c=>{const [X,Y]=pos(c);const h=hex[K(c.x,c.z)],im=imagem(c,h,mapa);if(neveK<1)ec.drawImage(im,Math.round(X)-AX,Math.round(Y)-AY);if(neveK){frio=1;const nv=imagem(c,h,mapa);frio=0;ec.globalAlpha=neveK;ec.drawImage(nv,Math.round(X)-AX,Math.round(Y)-AY);ec.globalAlpha=1}mx.drawImage(mascDe(c,h,im),(Math.round(X)-AX)/2,(Math.round(Y)-AY)/2)});return est}
+// só o pedaço em volta da câmera é montado; ao sair dele, a janela anda
+export const EW=4096,EH=3072;export const org={x:0,y:0};let vis=[];export const celas=()=>vis;
+export const dentro=(X,Y)=>X>org.x-160&&X<org.x+EW+160&&Y>org.y-160&&Y<org.y+EH+220;
+export function redesenhar(mapa,hex,neve=0,cx=null,cy){neveK=nevePronta?neve:0;if(!est){est=document.createElement('canvas');est.width=EW;est.height=EH;ec=est.getContext('2d');mkc=document.createElement('canvas');mkc.width=EW/2;mkc.height=EH/2;mx=mkc.getContext('2d')}
+ if(cx!=null){org.x=Math.round((cx-EW/2)/2)*2;org.y=Math.round((cy-EH/2)/2)*2;for(const c of vis)if(!dentro(...pos(c)))c.img=c.im1=c.mk=c.mkDe=null}
+ ec.clearRect(0,0,EW,EH);mx.clearRect(0,0,EW/2,EH/2);vis=[];
+ const z0=Math.floor((org.y-225)/RH)+CEN[1]-RAIO-2,x0=Math.floor((org.x-10)/CW)+CEN[0]-RAIO-2;
+ for(let z=z0;z<=z0+EH/RH+5;z++)for(let x=x0;x<=x0+EW/CW+4;x++){const c=mapa[K(x,z)];if(!c)continue;const[X,Y]=pos(c);if(!dentro(X,Y))continue;vis.push(c);const h=hex[K(x,z)];if(!h?.rev)continue;
+  const im=imagem(c,h,mapa),px=Math.round(X)-AX-org.x,py=Math.round(Y)-AY-org.y;if(neveK<1)ec.drawImage(im,px,py);if(neveK){frio=1;const nv=imagem(c,h,mapa);frio=0;ec.globalAlpha=neveK;ec.drawImage(nv,px,py);ec.globalAlpha=1}mx.drawImage(mascDe(c,h,im),px/2,py/2)}
+ return est}
+// miniatura do mundo todo, para a visão da região: cada hexágono é pintado uma vez e guardado pequeno
+export const ME=.2,MX0=pos({x:CEN[0]-MUNDO-1,z:CEN[1]-MUNDO})[0]-160,MY0=pos({x:0,z:CEN[1]-MUNDO})[1]-220,MW=Math.ceil((2*MUNDO+3)*CW*ME),MH=Math.ceil(((2*MUNDO+1)*RH+400)*ME);
+let mini=null,mc;const PQ=new Map();
+export function miniatura(mapa,hex,ms=7){if(!mini){mini=document.createElement('canvas');mini.width=MW;mini.height=MH;mc=mini.getContext('2d')}
+ const t0=performance.now(),nv=neveK>=.5?1:0;let mudou=false,falta=false;
+ for(const k in hex){const h=hex[k];if(!h.rev)continue;const c=mapa[k],s=nv+nomeDe(c,h)+(h.canal??'')+(c.saida?.length||'')+(c.lig.length||'')+(h.ob?.nv||''),q=PQ.get(k);if(q&&q.s==s&&q.c==c)continue;if(performance.now()-t0>ms){falta=true;break}
+  const cv=q?.cv||document.createElement('canvas');cv.width=Math.ceil(W*ME)+1;cv.height=Math.ceil(H*ME)+1;const g=cv.getContext('2d');g.imageSmoothingQuality='high';const tem=c.img,t1=c.im1;if(nv)frio=1;const im=imagem(c,h,mapa);frio=0;g.drawImage(im,0,0,W*ME,H*ME);if(!vis.includes(c)){if(!tem)c.img=null;if(!t1)c.im1=null}PQ.set(k,{s,c,cv});mudou=true}
+ if(mudou||mini.n!=PQ.size){mini.n=PQ.size;mc.clearRect(0,0,MW,MH);[...PQ.entries()].filter(([k,q])=>q.c==mapa[k]&&hex[k]?.rev).sort((a,b)=>a[1].c.z-b[1].c.z||a[1].c.x-b[1].c.x).forEach(([,q])=>{const[X,Y]=pos(q.c);mc.drawImage(q.cv,(X-AX-MX0)*ME,(Y-AY-MY0)*ME)})}
+ mini.falta=falta;return mini}
+// cor média de cada terreno, para o globo
+export const COR={P:[139,155,63],A:[150,140,70],F:[76,107,44],O:[120,143,51],G:[160,140,66],C:[146,158,72],Q:[135,137,138],B:[176,96,62],M:[165,172,178],V:[120,122,118],X:[74,62,66],S:[84,106,72],U:[166,160,130],E:[197,102,58],D:[220,183,104],K:[222,205,150],L:[70,140,175],R:[80,145,175],'~':[43,108,145]};
+export const NEVADO=new Set('PAFOGCQBMVSUK');
 export const HX=[[0,-116],[146,-52],[146,52],[0,116],[-146,52],[-146,-52]];
-export function achar(mapa,x,y){for(const c of Object.values(mapa)){const [X,Y]=pos(c),p=y-Y,a=Math.abs(p);if(Math.abs(x-X)>147||a>117)continue;const Z=Math.sign(p)*(a<=52?a/52*.5:.5+(a-52)/64*.5);if(hexd((x-X)/146*AP,Z)<AP)return c}return null}
+export function achar(mapa,x,y){const zz=Math.round((y-225)/RH)+CEN[1]-RAIO;for(let z=zz-1;z<=zz+1;z++){const xx=Math.round((x-10)/CW-.55-(z&1)/2)+CEN[0]-RAIO;for(let i=xx-1;i<=xx+1;i++){const c=mapa[K(i,z)];if(!c)continue;const [X,Y]=pos(c),p=y-Y,a=Math.abs(p);if(Math.abs(x-X)>147||a>117)continue;const Z=Math.sign(p)*(a<=52?a/52*.5:.5+(a-52)/64*.5);if(hexd((x-X)/146*AP,Z)<AP)return c}}return null}
 export const img=k=>(neveK>=.5&&NEV[k])||IMG[k];

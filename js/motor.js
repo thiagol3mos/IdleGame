@@ -24,7 +24,22 @@ export const campo=(c,x,z,semCanal)=>{const wx=x+c.ox,wz=z+c.oz,h=hexd(x,z),k=.1
  return[w,s,h]};
 
 // ---------- criação do mundo ----------
-export function criarMundo(semente,LOBOS){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS);if(M)return M}throw Error('mundo')}
+// os 6 círculos do começo são sorteados com garantias; dali para fora, o mundo continua por ruído até o grande oceano
+export const MUNDO=30;
+export function criarMundo(semente,LOBOS){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS);if(M)return ampliar(M,semente,LOBOS)}throw Error('mundo')}
+const CLIMA={frio:'MMVXFFPQPF',umido:'SSBFFPPLSF',seco:'EDDEPUCEQD',temp:'PPFFCOGPBQPO'},GRUPO={M:'frio',V:'frio',X:'frio',S:'umido',B:'umido',E:'seco',D:'seco',U:'seco'};
+function ampliar(M,semente,LOBOS){const a=(semente%7919)*1.37,b=(semente%6101)*2.11,f=(x,z,e,o)=>ruido(x/e+a+o,z/e+b-o)+ruido(x/e*2.1+a-o,z/e*2.1+b+o)*.5+ruido(x/e*4.3+o,z/e*4.3+a)*.25,S=(x,z,n)=>hsh(x*31+n*977+(semente&65535),z*57-n*431+(semente>>>16));
+ const borda=Object.values(M).filter(c=>c.r==RAIO),novo=[];
+ for(let z=CEN[1]-MUNDO;z<=CEN[1]+MUNDO;z++)for(let x=CEN[0]-MUNDO-1;x<=CEN[0]+MUNDO+1;x++){const r=anel(x,z);if(r<=RAIO||r>MUNDO)continue;
+  const ox=Math.sqrt(3)*(x+(z&1)/2),oz=1.5*z,p=borda.reduce((m,c)=>{const d=(c.ox-ox)**2+(c.oz-oz)**2;return d<m[0]?[d,c]:m},[1e9])[1],w=Math.max(0,1-(r-RAIO)/5);
+  let e=f(ox,oz,11,3)*1.5+.12-ss(MUNDO-7,MUNDO-1,r)*1.6;e+=(p.t=='~'?-.75:.6)*w;
+  const viva=viz(x,z).some(q=>{const c=M[K(...q)];return c&&c.r<=RAIO&&c.t!='~'&&c.t!='K'});
+  const c={x,z,r,v:1+Math.floor(S(x,z,1)*3),mar:[],lig:[],ox,oz,t:!viva&&(e<0||r>=MUNDO-1)?'~':''};M[K(x,z)]=c;novo.push(c);
+  if(c.t)continue;const T=f(ox,oz,13,40),U=f(ox,oz,12,80);let g=T<-.2?'frio':U>.2?'umido':U<-.2?'seco':'temp';if(S(x,z,2)<w&&GRUPO[p.t])g=GRUPO[p.t];const L=CLIMA[g];c.g=L[Math.floor(S(x,z,3)*L.length)]}
+ for(const c of novo)if(!c.t)c.t=viz(c.x,c.z).some(p=>M[K(...p)]?.t=='~')?'K':c.g;
+ for(const c of Object.values(M))if(c.t=='K'){c.mar=viz(c.x,c.z).map(p=>M[K(...p)]?.t=='~');if(c.r<=RAIO)preparar(c)}
+ for(const c of novo){delete c.g;const ch=(LOBOS[c.t]||0)*.7;c.lobos=S(c.x,c.z,4)<ch?(c.r<=12?12:c.r<=20?15:18):0;c.lobos0=c.lobos;preparar(c)}
+ return M}
 function sortear(semente,LOBOS){
  let sd0=semente>>>0||1;const R=()=>{sd0=(Math.imul(sd0,1664525)+1013904223)>>>0;return sd0/4294967296},pick=a=>a[Math.floor(R()*a.length)],emb=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const cells=[];for(let z=0;z<=CEN[1]*2;z++)for(let x=0;x<=CEN[0]*2;x++)if(anel(x,z)<=RAIO)cells.push([x,z]);

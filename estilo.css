@@ -113,3 +113,6 @@ b,h2,h3{font-weight:800}.ic{display:inline-block;background:url(assets/icones.we
 .fech{color:var(--t2)}span.fech{grid-column:1/-1;font-size:15px}
 .sai{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.sai span{display:inline-flex;align-items:center;gap:5px;color:var(--tx);font-weight:700}
 #caixa .dic,.pag li.dic{font-style:italic}#caixa .dic{color:#e8c98a}.pag li.dic{color:#7a4a17}
+#niveis{position:absolute;right:14px;top:14px;z-index:2;display:flex;background:var(--b1);border-bottom:3px solid var(--bo)}#niveis button{background:none;border:0;padding:9px 15px;font-size:16px;color:var(--t2)}#niveis button.on{background:var(--ou);color:#2a2119}
+@media(max-width:900px){#niveis{right:auto;left:8px;top:auto;bottom:calc(146px + env(safe-area-inset-bottom))}#niveis button{padding:8px 11px;font-size:14px}}
+[data-nivel=mundo] #dica{display:none}
