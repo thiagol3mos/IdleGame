@@ -1,5 +1,6 @@
 // Desenho do mapa: monta cada hexágono uma vez e guarda pronto.
 import {C,AP,K,viz,hexd,campo,ss,cl,anel,RAIO,MUNDO,CEN,preparar} from './motor.js';
+import {SAFRA} from './dados.js';
 export const W=311,H=357,AX=155,AY=205,CW=292,RH=167.5,LX=13.6*CW,LY=2420;
 export const pos=c=>[CW*(c.x-CEN[0]+RAIO+.55+(c.z&1)/2)+10,225+RH*(c.z-CEN[1]+RAIO)];
 const IMG={},DAD={};let NZ,RAL;
@@ -13,7 +14,7 @@ const TILES=['planicie','floresta','pomar','fertil','pedreira','barreiro','monta
 const TEX=['grama','laranja','duna','cinza','areia','raso','lago','mar'];
 const carrega=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(Error('imagem '+src));i.src=src});
 const dados=i=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);return x.getImageData(0,0,i.width,i.height).data};
-export async function carregar(prog){let n=0;const L=[...TILES.map(t=>[t,t+'.webp']),...TEX.map(t=>['t_'+t,'t_'+t+'.webp']),...['lago1','lago2','lago3','oB1','oB12'].map(t=>['d_'+t,t+'_d.png']),['ruido','ruido.png'],['icones','icones.webp'],['mascaras','mascaras.png']];
+export async function carregar(prog){let n=0;const L=[...TILES.map(t=>[t,t+'.webp']),...TEX.map(t=>['t_'+t,'t_'+t+'.webp']),...['lago1','lago2','lago3','oB1','oB12'].map(t=>['d_'+t,t+'_d.png']),...['ic3','ic32',...[1,2,3,4,5,6].flatMap(i=>['irr'+i,'irr'+i+'b'])].flatMap(n=>['p','v'].map(s=>[n+s,'safra/'+n+s+'.webp'])),['ruido','ruido.png'],['icones','icones.webp'],['mascaras','mascaras.png']];
  await Promise.all(L.map(async([k,f])=>{IMG[k]=await carrega('assets/'+f);prog&&prog(++n/L.length)}));
  for(const t of TEX)DAD[t]=dados(IMG['t_'+t]);for(const t of['lago1','lago2','lago3','oB1','oB12'])DAD['d_'+t]=dados(IMG['d_'+t]);
  const r=dados(IMG.ruido);NZ=new Float32Array(262144);RAL=new Float32Array(262144);for(let i=0;i<262144;i++){NZ[i]=(r[i*4]-128)/32;RAL[i]=(r[i*4+1]-128)/32}}
@@ -62,7 +63,9 @@ function seco(c,mapa){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray
  grade(o);return tela(o)}
 function mar(c){const [X,Y]=pos(c).map(Math.round),o=new Uint8ClampedArray(W*H*4),M=DAD.mar;for(let y=60;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,topo=HH[i]<.876,lad=!topo&&y>AY&&Math.abs(x-AX)<=147&&y<=AY+148-Math.abs(x-AX)*.436;if(!topo&&!lad)continue;const t=mundoI(x,y,X,Y)*4,f=topo?1:.55;o[i*4]=M[t]*f;o[i*4+1]=M[t+1]*f;o[i*4+2]=M[t+2]*f;o[i*4+3]=255}grade(o);return tela(o)}
 // imagem pronta de um hexágono; h = estado salvo dele
-export function imagem(c,h,mapa){const ob=h&&h.ob;
+// plantação: recém-plantada (p), crescendo (v) e, na colheita, o desenho de sempre; no frio, a neve cobre
+export const faseImg=h=>{const o=h?.ob;return o?.id=='plantacao'&&(o.n||o.g)&&!frio?(o.g||0)<SAFRA.planta?'p':(o.g||0)<SAFRA.colhe?'v':'':''};
+export function imagem(c,h,mapa){const fs=faseImg(h);if(fs&&c.t=='G')return IMG[nomeDe(c,h)+fs];const ob=h&&h.ob;
  if(c.t=='~')return c.img||(c.img=mar(c));const q=cp();
  if(c.t=='R'||c.t=='K')return c[q]||(c[q]=agua(c));
  if(c.t=='L'){const n=ob?ob.nv>=2?'oB12':'oB1':'lago'+c.v;if(c[q+'N']!=n||!c[q]){c[q+'N']=n;c[q]=lago(c,n)}return c[q]}
@@ -79,8 +82,8 @@ const HW=156,HH2=179;let mkc=null,mx;
 const vazia=()=>{const c=document.createElement('canvas');c.width=HW;c.height=HH2;return c};
 function mascDe(c,h,img){const agua='~RKL'.includes(c.t);
  if(agua){if(c.mkDe==img)return c.mk;const v=vazia(),x=v.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,HW,HH2);const d=x.getImageData(0,0,HW,HH2),a=d.data;for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],y=(i>>2)/HW|0,xx=(i>>2)%HW,topo=y*2<AY+110-Math.abs(xx*2-AX)*.44;const w=topo&&b>r+38&&b>g*1.02&&b>95?255:0,f=topo&&!w&&r<g*.82&&b<g*.8&&g>50&&g<135?200:0;a[i]=f;a[i+1]=w;a[i+2]=0}x.putImageData(d,0,0);c.mkDe=img;return c.mk=v}
- const n=nomeDe(c,h),k=MKN.indexOf(n);if(MK[n])return MK[n];const v=vazia(),x=v.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,HW,HH2);const d=x.getImageData(0,0,HW,HH2),a=d.data;let q=null;if(k>=0){const u=vazia().getContext('2d',{willReadFrequently:true});u.drawImage(IMG.mascaras,k%8*HW,(k/8|0)*HH2,HW,HH2,0,0,HW,HH2);q=u.getImageData(0,0,HW,HH2).data}
- const fo=[];for(let i=0;i<a.length;i+=4){a[i]=q?q[i]:0;a[i+1]=q?q[i+1]:0;a[i+2]=q?q[i+2]:0;if(a[i+2]>200)fo.push([(i>>2)%HW*2-AX,((i>>2)/HW|0)*2-AY])}x.putImageData(d,0,0);
+ const seco=faseImg(h)=='p',nb=nomeDe(c,h),n=nb+(seco?'p':''),k=MKN.indexOf(nb);if(MK[n])return MK[n];const v=vazia(),x=v.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,HW,HH2);const d=x.getImageData(0,0,HW,HH2),a=d.data;let q=null;if(k>=0){const u=vazia().getContext('2d',{willReadFrequently:true});u.drawImage(IMG.mascaras,k%8*HW,(k/8|0)*HH2,HW,HH2,0,0,HW,HH2);q=u.getImageData(0,0,HW,HH2).data}
+ const fo=[];for(let i=0;i<a.length;i+=4){a[i]=q&&!seco?q[i]:0;a[i+1]=q?q[i+1]:0;a[i+2]=q?q[i+2]:0;if(a[i+2]>200)fo.push([(i>>2)%HW*2-AX,((i>>2)/HW|0)*2-AY])}x.putImageData(d,0,0);
  const L=[];for(const p of fo){let g=L.find(g=>Math.hypot(g.x/g.n-p[0],g.y/g.n-p[1])<24);if(!g)L.push(g={x:0,y:0,n:0});g.x+=p[0];g.y+=p[1];g.n++}v.fogo=L.filter(g=>g.n>3).map(g=>[g.x/g.n,g.y/g.n,Math.min(1,.45+g.n/90)]);return MK[n]=v}
 export const fogos=(c,h)=>'~RKL'.includes(c.t)?[]:MK[nomeDe(c,h)]?.fogo||[];
 // melhor lugar do moinho de água na margem: casa em terra firme, roda dentro do rio
@@ -93,7 +96,10 @@ export function margem(c){if(c.lm)return c.lm;const W1=(x,y)=>{const a=Math.abs(
 export const mascara=()=>mkc;
 let est=null,ec;
 // só o pedaço em volta da câmera é montado; ao sair dele, a janela anda
-export const EW=4096,EH=3072;export const org={x:0,y:0};let vis=[];export const celas=()=>vis;
+export let EW=4096,EH=3072;
+// o pedaço montado cobre a tela no menor zoom da vila, com folga para arrastar; devolve true se mudou de tamanho
+export function janela(w,h,z){const a=Math.max(3072,Math.ceil((w/z+500)/256)*256),b=Math.max(2560,Math.ceil((h/z+400)/256)*256);if(a==EW&&b==EH)return false;EW=a;EH=b;est=null;return true}
+export const org={x:0,y:0};let vis=[];export const celas=()=>vis;
 export const dentro=(X,Y)=>X>org.x-160&&X<org.x+EW+160&&Y>org.y-160&&Y<org.y+EH+220;
 export function redesenhar(mapa,hex,neve=0,cx=null,cy){neveK=nevePronta?neve:0;if(!est){est=document.createElement('canvas');est.width=EW;est.height=EH;ec=est.getContext('2d');mkc=document.createElement('canvas');mkc.width=EW/2;mkc.height=EH/2;mx=mkc.getContext('2d')}
  if(cx!=null){org.x=Math.round((cx-EW/2)/2)*2;org.y=Math.round((cy-EH/2)/2)*2;for(const c of vis)if(!dentro(...pos(c)))c.img=c.im1=c.mk=c.mkDe=null}
