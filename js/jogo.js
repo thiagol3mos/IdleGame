@@ -12,7 +12,7 @@ export function nova(semente,herda){mapa=criarMundo(semente,D.LOBOS);
  for(const k in D.RES)S.res[k]=0;Object.assign(S.res,{frutas:15,agua:15,madeira:10,fibras:10});
  for(const c of Object.values(mapa))S.hex[K(c.x,c.z)]={rev:c.r<=1,lobos:c.lobos};
  sorteiaMar();completa();hx(K(...CEN)).ob={id:'acampamento',nv:1,occ:4,tn:0,n:0};suja();anota(herda?.legou?`Começou a ${S.vilas}ª vila, com o legado de quem veio antes. ${memo()>1?`Tudo anda ${memo()} vezes mais rápido nesta época.`:''}`:S.vilas>1?`Começou a ${S.vilas}ª vila. As receitas antigas não foram esquecidas.`:'Quatro pessoas montaram acampamento. Aqui começa a nossa história.','bom');return S}
-export function usar(s,aplicaCanal){S=s;if(!S.d30){if(S.dur==10)S.dur=D.ESTACAO;S.d30=1}for(const k in D.RES)S.res[k]??=0;delete S.suco;S.legado??={n:0,rec:1,prof:{},mao:{}};S.quandoD??={};S.dicas??={};if(!S.diario)S.diario=(S.log||[]).map(t=>[-1,'',t]);S.proib??={vila:{},obra:{}};S.ordem??='desc';{const v=Object.values(S.conhec);if(v.length>1&&v.every(x=>x===1||x===true))Object.keys(S.conhec).forEach((k,i)=>S.conhec[k]=i+1)}S.visto??={};S.luto=Math.min(S.luto||0,D.LUTO);S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);if(!S.quer)sorteiaMar();completa();suja()}
+export function usar(s,aplicaCanal){S=s;if(!S.d30){if(S.dur==10)S.dur=D.ESTACAO;S.d30=1}for(const k in D.RES)S.res[k]??=0;delete S.suco;S.legado??={n:0,rec:1,prof:{},mao:{}};S.quandoD??={};S.dicas??={};if(!S.diario)S.diario=(S.log||[]).map(t=>[-1,'',t]);S.proib??={vila:{},obra:{}};S.ordem??='desc';{const v=Object.values(S.conhec);if(v.length>1&&v.every(x=>x===1||x===true))Object.keys(S.conhec).forEach((k,i)=>S.conhec[k]=i+1)}S.visto??={};S.luto=Math.min(S.luto||0,D.LUTO);S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);if(!S.quer)sorteiaMar();completa();S.afunda??={};for(const k in S.hex)if(S.hex[k].mar=='naufragio'&&S.hex[k].achado&&!S.afunda[k])S.hex[k].mar='vazio';suja()}
 // o que está longe e ninguém tocou não vai para o save: o mundo se refaz pela semente
 function completa(){for(const k in mapa)if(!S.hex[k]){const c=mapa[k];S.hex[k]={rev:false,lobos:c.lobos}}for(const k in mapa){const c=mapa[k];if(c.r>RAIO&&c.t=='~'&&!S.hex[k].mar){const n=Math.abs(c.x*7349+c.z*9151+(S.semente&65535))%97;if(n<8)S.hex[k].mar='cardume';else if(n<10)S.hex[k].mar='naufragio'}}}
 export function paraSalvar(){const h={};for(const k in S.hex){const c=mapa[k],q=S.hex[k];if(c.r>RAIO&&!q.rev&&!q.ob&&!q.obra&&q.lobos==c.lobos0)continue;h[k]=q}return{...S,hex:h}}
@@ -72,7 +72,7 @@ function inverno(){let q=0;for(const b of obras())if(b.d?.grao&&b.o.n){q+=b.o.n;
 export const porObra=(k,d)=>{const o=hx(k).ob;if(fechada(o.id))return;if(D.OBRAS[o.id].porto)return;if(d>0&&(livres()<=0||o.n>=D.vagas(o.nv)))return;if(d<0&&o.n<=0)return;o.n+=d};
 export const porBat=d=>{if(S.bat.est!='livre')return;if(d>0&&(livres()<=0||S.bat.n>=4))return;if(d<0&&S.bat.n<=0)return;S.bat.n+=d};
 // ---------- construções ----------
-export function custo(id,nv){if(id=='acampamento'){const f=1.6**(nv-2);return{madeira:Math.round(30*f),fibras:Math.round(30*f)}}if(id=='canal')return{madeira:20,fibras:10};const f=1.6**(nv-1)*(nv==1?1.5**obrasDe(id):1),r={};for(const k in D.OBRAS[id].c)r[k]=Math.round(D.OBRAS[id].c[k]*f);return r}
+export function custo(id,nv){if(id=='acampamento'){const f=D.SOBE**(nv-2);return{madeira:Math.round(30*f),fibras:Math.round(30*f)}}if(id=='canal')return{madeira:20,fibras:10};const f=D.SOBE**(nv-1)*(nv==1?1.5**obrasDe(id):1),r={};for(const k in D.OBRAS[id].c)r[k]=Math.round(D.OBRAS[id].c[k]*f);return r}
 const obrasDe=id=>Object.values(S.hex).filter(h=>h.ob?.id==id||(h.obra?.id==id&&h.obra.nv==1)).length;
 export const tempoObra=(id,nv)=>(id=='acampamento'?60*1.4**(nv-2):id=='canal'?40:D.OBRAS[id].s*1.4**(nv-1))/memo();
 export function podeConstruir(k){const h=hx(k),c=mapa[k];if(!h.rev||h.lobos||h.ob||h.obra)return[];return Object.keys(D.OBRAS).filter(id=>{const d=D.OBRAS[id];return d.t.includes(c.t)&&!(d.max&&obrasDe(id)>=d.max)}).map(id=>({id,ok:D.liberada(id,S.feito)&&!(c.t=='V'&&!S.feito.tocha)&&!(c.t=='R'&&!S.feito.roda),falta:!D.liberada(id,S.feito)?D.OBRAS[id].req:c.t=='R'?'roda':'tocha'}))}
@@ -149,7 +149,7 @@ function sorteiaMar(){let r=(S.semente^0x5bd1e995)>>>0||1;const R=()=>(r=(Math.i
  const costa=k=>viz(mapa[k].x,mapa[k].z).filter(p=>mapa[K(...p)]?.t=='K').length;mix(L).sort((a,b)=>costa(a)-costa(b));if(L.length)S.hex[L[0]].mar='vila';const M=mix(L.slice(1));M.slice(0,4).forEach(k=>S.hex[k].mar='cardume');M.slice(4,6).forEach(k=>S.hex[k].mar='naufragio');S.quer=mix([...D.GOSTOS]).slice(0,2);for(const k of L)if(S.hex[k].rev&&S.hex[k].mar=='naufragio')S.hex[k].achado=1}
 export const achadosMar=t=>Object.keys(S.hex).filter(k=>S.hex[k].mar==t&&S.hex[k].rev);
 export const temIlha=()=>achadosMar('vila').length>0;
-function revelaMar(k){const h=hx(k);if(!h||h.rev)return;h.rev=true;_prox=null;mudou=true;if(h.mar=='cardume')diz('O mar mostrou um cardume: cabe mais 1 barco de pesca com rede cheia.','bom');if(h.mar=='vila')diz(`Uma vila numa ilha! Eles querem ${S.quer.map(r=>D.RES[r][0].toLowerCase()).join(' e ')}.`,'bom');if(h.mar=='naufragio'&&!h.achado){h.achado=1;for(const[r,q]of[['madeira',40],['fibras',20],['couro',10]])S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+q));diz('Um naufrágio! Os barcos trouxeram madeira, fibras e couro.','bom')}}
+function revelaMar(k){const h=hx(k);if(!h||h.rev)return;h.rev=true;_prox=null;mudou=true;if(h.mar=='cardume')diz('O mar mostrou um cardume: cabe mais 1 barco de pesca com rede cheia.','bom');if(h.mar=='vila')diz(`Uma vila numa ilha! Eles querem ${S.quer.map(r=>D.RES[r][0].toLowerCase()).join(' e ')}.`,'bom');if(h.mar=='naufragio'&&!h.achado){h.achado=1;(S.afunda??={})[k]=D.AFUNDA;for(const[r,q]of[['madeira',40],['fibras',20],['couro',10]])S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+q));diz('Um naufrágio! Os barcos trouxeram madeira, fibras e couro.','bom')}}
 const bc=(b,t)=>b.o.b?.[t]||{q:0,n:0};
 export const barco=(k,t)=>hx(k).ob.b?.[t]||{q:0,n:0};
 export const totalBarcos=k=>Object.values(hx(k).ob.b||{}).reduce((a,x)=>a+x.q,0);
@@ -206,12 +206,16 @@ export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  // batedores
  if(S.bat.n<=0&&S.bat.est!='livre'){S.bat.est='livre';S.bat.alvo=null}
  if(S.bat.est=='indo'){S.bat.p+=dt;if(S.bat.p>=S.bat.s)chega()}else if(S.bat.est=='livre'&&S.bat.auto&&S.bat.n>0&&S.feito.batedores)proximo();
+ // naufrágio já esvaziado: afunda aos poucos e some do mapa
+ if(S.afunda)for(const k in S.afunda)if((S.afunda[k]-=dt)<=0){delete S.afunda[k];hx(k).mar='vazio';mudou=true}
  if(S.passagem){S.passagem.t+=dt;if(S.passagem.t>=S.passagem.s){S.passagem=null;S.era=2;diz('A vila chegou à Idade dos Metais!','bom')}}
  return !S.fim}
 export function avancar(seg,fora){let r=seg;const q=fora?2:1;while(r>0){const d=Math.min(q,r);if(!passo(d,fora))break;r-=d}return seg-r}
 
 // ---------- avisos em hexágono ----------
 // cada um: id, tipo (cor), ícone, relógio de 0 a 1 (quanto já passou), número no canto, título, texto e aonde ir
+// quantas pessoas a água produzida agora sustenta (o suco conta, se a vila pode beber)
+export function sustentaAgua(tx=taxas()){const sd=S.est==1?1.25:1,liq=tx.agua+(pode('vila','rsuco')?tx.rsuco*D.SUCO_AGUA:0);return Math.max(0,Math.floor((liq+pop()*sd)/sd+1e-6))}
 export function alertas(){const L=[],p=pop();if(!p||S.fim)return L;const tx=taxas(),nm=r=>D.RES[r][0].toLowerCase(),lig=b=>D.nomeObra(b.o.id,b.o.nv,mapa[b.k].t);
  if(S.bat.est=='lobos')L.push({id:'lobos',tipo:'perigo',ic:'lobo',n:forcaLobos(S.bat.alvo),t:'Lobos à frente',d:`Alcateia com força ${forcaLobos(S.bat.alvo)}. Seus batedores têm força ${forca()}.`,k:S.bat.alvo});
  const seca=bebida()<=.01&&!(S.res.aguaimp>1),fome=comida()<=.01;
@@ -221,6 +225,8 @@ export function alertas(){const L=[],p=pop();if(!p||S.fim)return L;const tx=taxa
  if(frio())L.push({id:'frio',tipo:'frio',ic:'frio',r:Math.min(1,S.frioT/120),t:'A vila está com frio',d:S.feito.fogo?'Falta madeira para a fogueira. Quando o relógio fechar, alguém adoece.':'Ninguém sabe fazer fogo. Misture materiais na Enciclopédia.',lado:1});
  // vai faltar em menos de 2 minutos
  if(!seca){const v=tx.agua,q=S.res.agua+(tx.rsuco<0?S.res.rsuco*D.SUCO_AGUA:0);if(v<-.05&&q/-v<2)L.push({id:'agua',tipo:'aviso',ic:'agua',r:1-q/-v/2,t:'A água está acabando',d:`No ritmo de agora, dura ${Math.max(1,Math.round(q/-v*60))} segundos.`,lado:1})}
+ // ainda vai nascer gente, e a água não dá para mais ninguém
+ if(!L.some(a=>a.id=='agua')&&lotacao()>p){const q=sustentaAgua(tx);if(q<p+1)L.push({id:'cresce',tipo:'aviso',ic:'gente',t:`A água só dá para ${q} ${q==1?'pessoa':'pessoas'}`,d:`A vila tem ${p} e vai crescer até ${lotacao()}. ${S.mao.agua<vagasMao('agua')||obras().some(b=>b.o.id=='poco'&&b.o.n<D.vagas(b.o.nv))?'Ponha mais gente na água antes que falte.':S.feito.balde?'Os lugares na água estão cheios: construa ou melhore um poço.':'Os lugares na água estão cheios. Precisamos de um jeito melhor de carregá-la.'}`,lado:1})}
  if(!fome){const v=tx.comida,q=comida();if(v<-.05&&q/-v<2)L.push({id:'comida',tipo:'aviso',ic:'frutas',r:1-q/-v/2,t:'A comida está acabando',d:`No ritmo de agora, dura ${Math.max(1,Math.round(q/-v*60))} segundos.`,lado:1})}
  if(S.est==2&&S.t>=D.AVISO_INV){const q=Math.max(1,Math.ceil((1-S.t)*S.dur));L.push({id:'inverno',tipo:'frio',ic:'inverno',r:(S.t-D.AVISO_INV)/(1-D.AVISO_INV),t:'O inverno se aproxima',d:`${q==1?'Falta 1 minuto':`Faltam ${q} minutos`}. Estoque comida: a plantação fecha e quase não há frutas.`,lado:1})}
  if(S.luto>0)L.push({id:'luto',tipo:'luto',ic:'luto',r:1-S.luto/(tem('cemiterio')?D.LUTO/2:D.LUTO),t:'Vila de luto',d:'O trabalho fica 20% mais lento até o relógio fechar.'});

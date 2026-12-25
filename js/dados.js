@@ -97,6 +97,8 @@ export const umNome=k=>SEMART.includes(k)?ARTIGO[k].replace(/^(os|as|o|a) /,''):
 export const SAI={P:['fibras'],F:['madeira','fibras'],O:['frutas','sementes'],L:['agua','peixe'],R:['agua'],Q:['pedra'],C:['carne','couro','ossos'],G:['graos'],B:['argila'],S:['ervas','juncos','aguaimp'],M:['minerio'],V:['minerio'],K:['peixe']};
 export const ESTACAO=30;                              // minutos de cada estação
 export const AVISO_INV=2/3;                          // o último terço do outono avisa que o inverno vem
+export const SOBE=2;                                 // cada nível custa 2 vezes o anterior
+export const AFUNDA=60;                              // segundos até o naufrágio esvaziado sumir
 export const EPOCAS=['','Idade da Pedra','Idade dos Metais','Antiguidade','Era Medieval','Era Industrial','Era Moderna','Era Espacial'];
 export const ESPERA_LEG=.02,ESPERA_MAX=.5;             // cada legado corta 2% da espera entre épocas, até 50%
 export const VIAGEM={porCirculo:1};                 // Hex N custa N de comida e N de água, sem reserva para quem fica
