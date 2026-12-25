@@ -8,16 +8,16 @@ export let S=null,mapa=null,mudou=true;export const mudouMapa=()=>mudou;export c
 const soma=(o,f)=>Object.values(o).reduce((a,v)=>a+f(v),0);
 export const hx=k=>S.hex[k];
 export function nova(semente,herda){mapa=criarMundo(semente,D.LOBOS);
- S={v:1,semente,hex:{},est:0,t:0,ano:1,dur:D.ESTACAO,d30:1,res:{},itens:{},feito:{},conhec:herda?.conhec||{},falhas:herda?.falhas||[],vilas:(herda?.vilas||0)+1,ordem:herda?.ordem||'desc',mao:{frutas:0,agua:0,madeira:0,fibras:0,pedra:0},bat:{n:0,est:'livre',pos:K(...CEN),auto:false},doentes:[],luto:0,fome:0,sede:0,frio:0,frioT:0,impT:0,mortos:0,log:[],diario:[],quandoD:{},dicas:{},proib:{vila:{},obra:{}},visto:{},passagem:null,era:1,fim:false,quando:Date.now()};
+ S={v:1,semente,hex:{},est:0,t:0,ano:1,dur:D.ESTACAO,d30:1,res:{},itens:{},feito:{},conhec:herda?.conhec||{},falhas:herda?.falhas||[],vilas:(herda?.vilas||0)+1,ordem:herda?.ordem||'desc',legado:herda?.legado||{n:0,rec:1,prof:{},mao:{}},mao:{frutas:0,agua:0,madeira:0,fibras:0,pedra:0},bat:{n:0,est:'livre',pos:K(...CEN),auto:false},doentes:[],luto:0,fome:0,sede:0,frio:0,frioT:0,impT:0,mortos:0,log:[],diario:[],quandoD:{},dicas:{},proib:{vila:{},obra:{}},visto:{},passagem:null,era:1,fim:false,quando:Date.now()};
  for(const k in D.RES)S.res[k]=0;Object.assign(S.res,{frutas:15,agua:15,madeira:10,fibras:10});
  for(const c of Object.values(mapa))S.hex[K(c.x,c.z)]={rev:c.r<=1,lobos:c.lobos};
- sorteiaMar();completa();hx(K(...CEN)).ob={id:'acampamento',nv:1,occ:4,tn:0,n:0};suja();anota(S.vilas>1?`Começou a ${S.vilas}ª vila. As receitas antigas não foram esquecidas.`:'Quatro pessoas montaram acampamento. Aqui começa a nossa história.','bom');return S}
-export function usar(s,aplicaCanal){S=s;if(!S.d30){if(S.dur==10)S.dur=D.ESTACAO;S.d30=1}for(const k in D.RES)S.res[k]??=0;delete S.suco;S.quandoD??={};S.dicas??={};if(!S.diario)S.diario=(S.log||[]).map(t=>[-1,'',t]);S.proib??={vila:{},obra:{}};S.ordem??='desc';{const v=Object.values(S.conhec);if(v.length>1&&v.every(x=>x===1||x===true))Object.keys(S.conhec).forEach((k,i)=>S.conhec[k]=i+1)}S.visto??={};S.luto=Math.min(S.luto||0,D.LUTO);S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);if(!S.quer)sorteiaMar();completa();suja()}
+ sorteiaMar();completa();hx(K(...CEN)).ob={id:'acampamento',nv:1,occ:4,tn:0,n:0};suja();anota(herda?.legou?`Começou a ${S.vilas}ª vila, com o legado de quem veio antes. ${memo()>1?`Tudo anda ${memo()} vezes mais rápido nesta época.`:''}`:S.vilas>1?`Começou a ${S.vilas}ª vila. As receitas antigas não foram esquecidas.`:'Quatro pessoas montaram acampamento. Aqui começa a nossa história.','bom');return S}
+export function usar(s,aplicaCanal){S=s;if(!S.d30){if(S.dur==10)S.dur=D.ESTACAO;S.d30=1}for(const k in D.RES)S.res[k]??=0;delete S.suco;S.legado??={n:0,rec:1,prof:{},mao:{}};S.quandoD??={};S.dicas??={};if(!S.diario)S.diario=(S.log||[]).map(t=>[-1,'',t]);S.proib??={vila:{},obra:{}};S.ordem??='desc';{const v=Object.values(S.conhec);if(v.length>1&&v.every(x=>x===1||x===true))Object.keys(S.conhec).forEach((k,i)=>S.conhec[k]=i+1)}S.visto??={};S.luto=Math.min(S.luto||0,D.LUTO);S.falhas=(S.falhas||[]).filter(f=>!D.RECEITAS.some(r=>f==r[0]+'+'+r[1]||f==r[1]+'+'+r[0]||(Array.isArray(f)&&(f[0]==r[0]&&f[1]==r[1]||f[0]==r[1]&&f[1]==r[0]))));mapa=criarMundo(s.semente,D.LOBOS);for(const k in S.hex)if(S.hex[k].canal!=null)aplicaCanal(mapa,mapa[k],S.hex[k].canal);if(!S.quer)sorteiaMar();completa();suja()}
 // o que está longe e ninguém tocou não vai para o save: o mundo se refaz pela semente
 function completa(){for(const k in mapa)if(!S.hex[k]){const c=mapa[k];S.hex[k]={rev:false,lobos:c.lobos}}for(const k in mapa){const c=mapa[k];if(c.r>RAIO&&c.t=='~'&&!S.hex[k].mar){const n=Math.abs(c.x*7349+c.z*9151+(S.semente&65535))%97;if(n<8)S.hex[k].mar='cardume';else if(n<10)S.hex[k].mar='naufragio'}}}
 export function paraSalvar(){const h={};for(const k in S.hex){const c=mapa[k],q=S.hex[k];if(c.r>RAIO&&!q.rev&&!q.ob&&!q.obra&&q.lobos==c.lobos0)continue;h[k]=q}return{...S,hex:h}}
 // ---------- consultas ----------
-let _ob=null,_can=null;const suja=()=>{_ob=_can=null;mudou=true};
+let _ob=null,_can=null,_prox=null;const suja=()=>{_ob=_can=_prox=null;mudou=true};
 // hexágonos com obra: a lista evita percorrer o mundo inteiro a cada passo
 const canteiros=()=>_can||(_can=Object.keys(S.hex).filter(k=>S.hex[k].obra));
 export const obras=()=>_ob||(_ob=Object.entries(S.hex).filter(([,h])=>h.ob).map(([k,h])=>({k,h,o:h.ob,d:D.OBRAS[h.ob.id]})));
@@ -39,13 +39,23 @@ export const livre=()=>D.COMIDAS.reduce((a,r)=>a+(pode('vila',r)?S.res[r]*valor(
 export const comida=()=>D.COMIDAS.reduce((a,r)=>a+S.res[r]*valor(r),0);
 export const bebida=()=>S.res.agua+S.res.rsuco*D.SUCO_AGUA;
 export const frio=()=>S.est==3&&S.frio>0;
+// legado (prestígio): 1% por nível da construção mais alta de cada tipo, somado a cada legado e para sempre.
+// memória das épocas: época já vencida anda mais rápido, 1 vez a mais por época até a mais avançada já alcançada
+export const memo=()=>Math.max(1,1+S.legado.rec-S.era);
+export const bonus=id=>1+(S.legado.prof[id]||0)/100;
+export const bonusMao=k=>1+(S.legado.mao[k]||0)/100;
+export const corteEspera=(n=S.legado.n)=>Math.min(D.ESPERA_MAX,n*D.ESPERA_LEG);
+export const tempoPassagem=()=>D.PASSAGEM.s*(1-corteEspera())/memo();
+export const podeLegar=()=>!S.fim&&S.era>1;
+export function ganhoLegado(){const prof={},mao={};for(const b of obras())if(temVaga(b.d))prof[b.o.id]=Math.max(prof[b.o.id]||0,b.o.nv);for(const k in D.MAO)if(revelado(D.MAO[k].t))mao[k]=1;return{prof,mao}}
+export function proximoLegado(){const g=ganhoLegado(),a=S.legado,mais=(x,y)=>{const r={...x};for(const k in y)r[k]=(r[k]||0)+y[k];return r};return{n:a.n+1,rec:Math.max(a.rec,S.era),prof:mais(a.prof,g.prof),mao:mais(a.mao,g.mao)}}
 export const fator=()=>(S.luto>0?.8:1)*(frio()?.7:1);
 export function distF(k){const c=mapa[k];let d=c.r;for(const b of obras())if(b.o.id=='armazem'||b.o.id=='porto')d=Math.min(d,dist([c.x,c.z],[mapa[b.k].x,mapa[b.k].z]));d=Math.max(1,d);return d<=1?1:(1-.05*(d-1))*(1+D.TRANSP[S.est])}
 const est=r=>(D.MOD[r]||[1,1,1,1])[S.est];
-export function producaoDe(b){const f=fator()*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k),r={};if(b.d.p)for(const k in b.d.p)r[k]=b.d.p[k]*f*(b.d.firme?1:est(k));if(b.d.grao)r.graos=S.est==2?b.d.grao*f*((b.o.g||0)/2)*(b.h.canal!=null?1.25:1):0;return r}
+export function producaoDe(b){const f=fator()*memo()*bonus(b.o.id)*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k),r={};if(b.d.p)for(const k in b.d.p)r[k]=b.d.p[k]*f*(b.d.firme?1:est(k));if(b.d.grao)r.graos=S.est==2?b.d.grao*f*((b.o.g||0)/2)*(b.h.canal!=null?1.25:1):0;return r}
 // construções que transformam: ritmo cheio, sem olhar o estoque
-export function conversao(b){const f=fator()*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k)*(b.o.id=='moinho'?D.forcaMoinho(mapa[b.k].t,b.o.nv,S.est):1);if(b.d.assa){const q=(r,a)=>pode('obra',r)&&S.res[a]<teto(a)-.01?S.res[r]:0,C=q('carne','rcarne'),P=q('peixe','rpeixe'),T=C+P,w=T>1e-6?C/T:.5,n=b.d.assa*f;return{de:{carne:n*w,peixe:n*(1-w),madeira:f},para:{rcarne:n*w,rpeixe:n*(1-w)}}}const x=o=>Object.fromEntries(Object.entries(o).map(([r,v])=>[r,v*f]));return{de:x(b.d.conv.de),para:x(b.d.conv.para)}}
-export function producaoMao(k){const f=fator()*S.mao[k]*(k=='agua'&&S.feito.balde?2:1),r={};for(const q in D.MAO[k].p)r[q]=D.MAO[k].p[q]*f*est(q);return r}
+export function conversao(b){const f=fator()*memo()*bonus(b.o.id)*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k)*(b.o.id=='moinho'?D.forcaMoinho(mapa[b.k].t,b.o.nv,S.est):1);if(b.d.assa){const q=(r,a)=>pode('obra',r)&&S.res[a]<teto(a)-.01?S.res[r]:0,C=q('carne','rcarne'),P=q('peixe','rpeixe'),T=C+P,w=T>1e-6?C/T:.5,n=b.d.assa*f;return{de:{carne:n*w,peixe:n*(1-w),madeira:f},para:{rcarne:n*w,rpeixe:n*(1-w)}}}const x=o=>Object.fromEntries(Object.entries(o).map(([r,v])=>[r,v*f]));return{de:x(b.d.conv.de),para:x(b.d.conv.para)}}
+export function producaoMao(k){const f=fator()*memo()*bonusMao(k)*S.mao[k]*(k=='agua'&&S.feito.balde?2:1),r={};for(const q in D.MAO[k].p)r[q]=D.MAO[k].p[q]*f*est(q);return r}
 export function taxas(){const r={};for(const k in D.RES)r[k]=0;const j=p=>{for(const k in p)r[k]+=p[k]};for(const k in S.mao)if(S.mao[k])j(producaoMao(k));for(const b of obras())if(b.o.n&&b.d){j(producaoDe(b));if(b.d.porto)j(ritmoPorto(b));if(b.d.conv){const c=conversao(b),e=b.o.ef??1;for(const k in c.de)r[k]-=c.de[k]*e;for(const k in c.para)r[k]+=c.para[k]*e}}
  if(S.feito.aguaboa){r.agua+=r.aguaimp;r.aguaimp=0}const p=pop();r.comida=D.COMIDAS.reduce((a,k)=>a+r[k]*valor(k),0)-p;const sd=p*(S.est==1?1.25:1);if(S.res.rsuco>.05&&pode('vila','rsuco'))r.rsuco-=sd/D.SUCO_AGUA;else r.agua-=sd;if(S.est==3&&S.feito.fogo)r.madeira-=p*.5;return r}
 // ---------- pessoas ----------
@@ -64,13 +74,13 @@ export const porBat=d=>{if(S.bat.est!='livre')return;if(d>0&&(livres()<=0||S.bat
 // ---------- construções ----------
 export function custo(id,nv){if(id=='acampamento'){const f=1.6**(nv-2);return{madeira:Math.round(30*f),fibras:Math.round(30*f)}}if(id=='canal')return{madeira:20,fibras:10};const f=1.6**(nv-1)*(nv==1?1.5**obrasDe(id):1),r={};for(const k in D.OBRAS[id].c)r[k]=Math.round(D.OBRAS[id].c[k]*f);return r}
 const obrasDe=id=>Object.values(S.hex).filter(h=>h.ob?.id==id||(h.obra?.id==id&&h.obra.nv==1)).length;
-export const tempoObra=(id,nv)=>id=='acampamento'?60*1.4**(nv-2):id=='canal'?40:D.OBRAS[id].s*1.4**(nv-1);
+export const tempoObra=(id,nv)=>(id=='acampamento'?60*1.4**(nv-2):id=='canal'?40:D.OBRAS[id].s*1.4**(nv-1))/memo();
 export function podeConstruir(k){const h=hx(k),c=mapa[k];if(!h.rev||h.lobos||h.ob||h.obra)return[];return Object.keys(D.OBRAS).filter(id=>{const d=D.OBRAS[id];return d.t.includes(c.t)&&!(d.max&&obrasDe(id)>=d.max)}).map(id=>({id,ok:D.liberada(id,S.feito)&&!(c.t=='V'&&!S.feito.tocha)&&!(c.t=='R'&&!S.feito.roda),falta:!D.liberada(id,S.feito)?D.OBRAS[id].req:c.t=='R'?'roda':'tocha'}))}
 export function construir(k,id){const p=podeConstruir(k).find(q=>q.id==id);if(!p?.ok)return;_can=null;hx(k).obra={id,nv:1,prog:0,c:custo(id,1),s:tempoObra(id,1)}}
 export function podeMelhorar(k){const h=hx(k),o=h.ob;if(!o||h.obra||o.nv>=D.NIVMAX)return null;const d=D.OBRAS[o.id];if(o.id!='acampamento'&&(d.max||!d))return null;const n2=d&&D.pedeNivel(o.id,o.nv,mapa[k].t),f=o.nv==1&&n2&&!S.feito[n2]?n2:null;return{falta:f,c:custo(o.id,o.nv+1),nv:o.nv+1}}
 export function melhorar(k){const p=podeMelhorar(k);if(!p||p.falta)return;const o=hx(k).ob;_can=null;hx(k).obra={id:o.id,nv:p.nv,prog:0,c:p.c,s:tempoObra(o.id,p.nv)}}
 export function ladosAgua(k){const c=mapa[k];return viz(c.x,c.z).map((p,d)=>[mapa[K(...p)],d]).filter(([n])=>n&&S.hex[K(n.x,n.z)].rev&&(n.t=='R'||n.t=='L')).map(q=>q[1])}
-export function irrigar(k){const h=hx(k);if(h.obra||h.canal!=null||h.ob?.id!='plantacao'||!S.feito.enxada)return;const l=ladosAgua(k);if(!l.length)return;_can=null;h.obra={id:'canal',nv:1,d:l[0],prog:0,c:custo('canal'),s:40}}
+export function irrigar(k){const h=hx(k);if(h.obra||h.canal!=null||h.ob?.id!='plantacao'||!S.feito.enxada)return;const l=ladosAgua(k);if(!l.length)return;_can=null;h.obra={id:'canal',nv:1,d:l[0],prog:0,c:custo('canal'),s:tempoObra('canal')}}
 export function cancelar(k){const o=hx(k).obra;if(!o)return;for(const r in o.c)S.res[r]=Math.min(teto(r),S.res[r]+o.c[r]*o.prog*.5);hx(k).obra=null;diz('Obra cancelada. Metade do que foi gasto voltou.')}
 export let aoCanal=()=>{};export const defCanal=f=>aoCanal=f;
 function fimObra(k){const h=hx(k),o=h.obra;h.obra=null;mudou=true;if(o.id=='canal'){h.canal=o.d;aoCanal(mapa,mapa[k],o.d);diz('O canal chegou à plantação.','bom');return}
@@ -111,39 +121,48 @@ export const grande=k=>Math.max(hx(k).lobos,mapa[k].lobos0||0)>=D.GRANDE;
 export const forcaLobos=k=>Math.ceil(hx(k).lobos*(S.est==3?1.5:1));
 export const vizLivre=k=>{const c=mapa[k];return viz(c.x,c.z).some(p=>{const h=S.hex[K(...p)];return h?.rev&&!h.lobos&&mapa[K(...p)].t!='~'})};
 export const podeExplorar=k=>{const h=hx(k);return h&&mapa[k].t!='~'&&S.feito.batedores&&S.bat.est=='livre'&&S.bat.n>0&&(!h.rev||h.lobos>0)&&vizLivre(k)};
-export const tempoExp=k=>hx(k).rev?10:20*mapa[k].r/Math.max(1,S.bat.n);
-export function explorar(k){if(!podeExplorar(k))return;S.bat.est='indo';S.bat.alvo=k;S.bat.p=0;S.bat.s=tempoExp(k)}
-export function recuar(){if(S.bat.est=='livre')return;S.bat.est='livre';S.bat.alvo=null;S.bat.auto=false;S.bat.pos=K(...CEN)}
+export const tempoExp=k=>(hx(k).rev?10:20*mapa[k].r/Math.max(1,S.bat.n))/memo();
+// mantimentos: valor fixo por círculo. Hex 0 é o acampamento, Hex 1 o primeiro círculo; o Hex N custa N de comida e N de água
+export const custoExp=k=>!k||hx(k).rev?0:Math.ceil(mapa[k].r*D.VIAGEM.porCirculo);
+const daViagem=r=>pode('vila',r)&&r!='rsuco';
+export const comidaViagem=()=>D.COMIDAS.reduce((a,r)=>a+(daViagem(r)?S.res[r]*valor(r):0),0);
+export function temMantimento(k){const c=custoExp(k);return!c||comidaViagem()>=c&&S.res.agua>=c}
+export const esperaMantimento=()=>S.bat.auto&&S.bat.est=='livre'&&S.bat.n>0&&!!alvoProximo()&&!temMantimento(alvoProximo());
+function pagaViagem(c){const g={agua:c};S.res.agua-=c;for(const G of D.ORDEM){const L=G.filter(daViagem),V=L.reduce((a,r)=>a+S.res[r]*valor(r),0);if(c<=1e-9||V<=0)continue;const f=Math.min(1,c/V);for(const r of L){g[r]=S.res[r]*f;S.res[r]-=g[r]}c-=V*f}return g}
+export function explorar(k){if(!podeExplorar(k)||!temMantimento(k))return;S.bat.pago=custoExp(k)?pagaViagem(custoExp(k)):null;S.bat.est='indo';S.bat.alvo=k;S.bat.p=0;S.bat.s=tempoExp(k)}
+export function recuar(){if(S.bat.est=='livre')return;if(S.bat.est=='indo'&&S.bat.pago){const f=Math.max(0,1-S.bat.p/(S.bat.s||1));for(const r in S.bat.pago)S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+S.bat.pago[r]*f))}S.bat.pago=null;S.bat.est='livre';S.bat.alvo=null;S.bat.auto=false;S.bat.pos=K(...CEN)}
 // deixa a alcateia marcada no mapa e fica por perto; explorar sozinhos continua como estava
 export function ignorar(){if(S.bat.est!='lobos')return;S.bat.est='livre';S.bat.alvo=null;anota(S.bat.auto?'Os batedores contornaram os lobos e seguiram explorando.':'Os batedores se afastaram dos lobos e esperam por perto.')}
 export function atacar(){if(S.bat.est!='lobos')return;const k=S.bat.alvo,L=forcaLobos(k),F=forca(),n=S.bat.n,A=armas(),M=mantos(),gr=grande(k),sob=F>L?Math.min(n,F-L):0,mortos=n-sob;
  A.slice(sob).forEach(a=>a&&S.itens[a]--);M.slice(sob).forEach(m=>S.itens[m]--);S.bat.est='livre';S.bat.alvo=null;
- if(F>=L)hx(k).lobos=0;else hx(k).lobos=Math.max(1,Math.round((L-F)/(S.est==3?1.5:1)));
+ _prox=null;if(F>=L)hx(k).lobos=0;else hx(k).lobos=Math.max(1,Math.round((L-F)/(S.est==3?1.5:1)));
  if(F>L)diz(`Vitória contra os lobos! ${sob==n?'Ninguém morreu.':''}`,'bom');else if(F==L)diz('Os lobos morreram, mas nenhum batedor voltou.','ruim');else diz('Os lobos venceram. Nenhum batedor voltou.','ruim');
  if(mortos)morre(mortos,'na luta','bat');if(sob){S.bat.pos=k;const traz=r=>{if(S.res[r]>teto(r)-1)return false;S.res[r]++;return true};if(traz('pele'))diz('Os batedores trouxeram uma pele de lobo.','bom');if(gr&&Math.random()<D.ALFA&&traz('pelealfa'))diz('Era a alcateia de um alfa! Os batedores trouxeram a pele dele.','desc');achado(k)}else{S.bat.pos=K(...CEN);S.bat.auto=false}mudou=true}
 function achado(k){const h=hx(k);if(mapa[k].t!='U'||h.achado)return;h.achado=1;const r=D.RECEITAS.filter(x=>!S.conhec[x[2]]);if(r.length&&Math.random()<.6){const x=r[Math.random()*Math.min(8,r.length)|0];S.dicas[x[2]]=1;diz(`Desenho nas ruínas: ${D.nome(x[0])} com ${D.nome(x[1]).toLowerCase()} faz alguma coisa.`,'bom')}else{for(const x of['madeira','pedra','fibras'])S.res[x]=Math.min(teto(x),S.res[x]+30);diz('As ruínas guardavam madeira, pedra e fibras.','bom')}}
-function chega(){const k=S.bat.alvo,h=hx(k),c=mapa[k];if(!h.rev){h.rev=true;mudou=true;if('QSMVGC'.includes(c.t)&&!S['viu'+c.t]){S['viu'+c.t]=1;diz('MV'.includes(c.t)?`Os batedores acharam ${c.t=='M'?'uma montanha':'uma caverna'} com pedras esverdeadas: é minério de cobre!`:`Os batedores acharam: ${D.TERR[c.t].toLowerCase()}.`,'bom')}}if(h.lobos){S.bat.est='lobos';diz('Lobos avistados! Os batedores esperam a sua ordem.','ruim')}else{S.bat.est='livre';S.bat.pos=k;S.bat.alvo=null;achado(k)}}
-function proximo(){const L=Object.keys(S.hex).filter(k=>!S.hex[k].rev&&mapa[k].t!='~'&&vizLivre(k));if(!L.length){S.bat.auto=false;return}const p=mapa[S.bat.pos]||mapa[K(...CEN)];L.sort((a,b)=>mapa[a].r-mapa[b].r||dist([p.x,p.z],[mapa[a].x,mapa[a].z])-dist([p.x,p.z],[mapa[b].x,mapa[b].z]));explorar(L[0])}
+function chega(){const k=S.bat.alvo,h=hx(k),c=mapa[k];if(!h.rev){h.rev=true;_prox=null;mudou=true;if('QSMVGC'.includes(c.t)&&!S['viu'+c.t]){S['viu'+c.t]=1;diz('MV'.includes(c.t)?`Os batedores acharam ${c.t=='M'?'uma montanha':'uma caverna'} com pedras esverdeadas: é minério de cobre!`:`Os batedores acharam: ${D.TERR[c.t].toLowerCase()}.`,'bom')}}if(h.lobos){S.bat.est='lobos';diz('Lobos avistados! Os batedores esperam a sua ordem.','ruim')}else{S.bat.est='livre';S.bat.pos=k;S.bat.alvo=null;achado(k)}}
+// o terreno que os batedores escolhem sozinhos: o círculo mais perto da vila e, nele, o mais perto deles
+export function alvoProximo(){if(_prox&&_prox.pos==S.bat.pos)return _prox.k;const p=mapa[S.bat.pos]||mapa[K(...CEN)];let m=null,v=1e9;for(const k in S.hex){if(S.hex[k].rev||mapa[k].t=='~')continue;const c=mapa[k],q=c.r*1000+dist([p.x,p.z],[c.x,c.z]);if(q<v&&vizLivre(k)){m=k;v=q}}_prox={pos:S.bat.pos,k:m};return m}
+function proximo(){const k=alvoProximo();if(!k){S.bat.auto=false;return}if(temMantimento(k))explorar(k)}
 // ---------- porto e mar ----------
 // 13 casas de mar: 4 cardumes, 2 naufrágios e a vila da ilha, sempre longe da costa quando dá
 function sorteiaMar(){let r=(S.semente^0x5bd1e995)>>>0||1;const R=()=>(r=(Math.imul(r,1664525)+1013904223)>>>0)/2**32,L=Object.keys(mapa).filter(k=>mapa[k].t=='~'&&mapa[k].r<=RAIO).sort(),mix=a=>{for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
  const costa=k=>viz(mapa[k].x,mapa[k].z).filter(p=>mapa[K(...p)]?.t=='K').length;mix(L).sort((a,b)=>costa(a)-costa(b));if(L.length)S.hex[L[0]].mar='vila';const M=mix(L.slice(1));M.slice(0,4).forEach(k=>S.hex[k].mar='cardume');M.slice(4,6).forEach(k=>S.hex[k].mar='naufragio');S.quer=mix([...D.GOSTOS]).slice(0,2);for(const k of L)if(S.hex[k].rev&&S.hex[k].mar=='naufragio')S.hex[k].achado=1}
 export const achadosMar=t=>Object.keys(S.hex).filter(k=>S.hex[k].mar==t&&S.hex[k].rev);
 export const temIlha=()=>achadosMar('vila').length>0;
-function revelaMar(k){const h=hx(k);if(!h||h.rev)return;h.rev=true;mudou=true;if(h.mar=='cardume')diz('O mar mostrou um cardume: cabe mais 1 barco de pesca com rede cheia.','bom');if(h.mar=='vila')diz(`Uma vila numa ilha! Eles querem ${S.quer.map(r=>D.RES[r][0].toLowerCase()).join(' e ')}.`,'bom');if(h.mar=='naufragio'&&!h.achado){h.achado=1;for(const[r,q]of[['madeira',40],['fibras',20],['couro',10]])S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+q));diz('Um naufrágio! Os barcos trouxeram madeira, fibras e couro.','bom')}}
+function revelaMar(k){const h=hx(k);if(!h||h.rev)return;h.rev=true;_prox=null;mudou=true;if(h.mar=='cardume')diz('O mar mostrou um cardume: cabe mais 1 barco de pesca com rede cheia.','bom');if(h.mar=='vila')diz(`Uma vila numa ilha! Eles querem ${S.quer.map(r=>D.RES[r][0].toLowerCase()).join(' e ')}.`,'bom');if(h.mar=='naufragio'&&!h.achado){h.achado=1;for(const[r,q]of[['madeira',40],['fibras',20],['couro',10]])S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+q));diz('Um naufrágio! Os barcos trouxeram madeira, fibras e couro.','bom')}}
 const bc=(b,t)=>b.o.b?.[t]||{q:0,n:0};
 export const barco=(k,t)=>hx(k).ob.b?.[t]||{q:0,n:0};
 export const totalBarcos=k=>Object.values(hx(k).ob.b||{}).reduce((a,x)=>a+x.q,0);
 export const custoBarco=t=>D.BARCOS[t].c;
-export function fazerBarco(k,t){const o=hx(k).ob;if(o.faz||totalBarcos(k)>=D.cais(o.nv))return;o.faz={t,prog:0,s:D.BARCOS[t].s,c:custoBarco(t)}}
+export function fazerBarco(k,t){const o=hx(k).ob;if(o.faz||totalBarcos(k)>=D.cais(o.nv))return;o.faz={t,prog:0,s:D.BARCOS[t].s/memo(),c:custoBarco(t)}}
 export function cancelarBarco(k){const o=hx(k).ob,f=o.faz;if(!f)return;for(const r in f.c)S.res[r]=Math.min(teto(r),S.res[r]+f.c[r]*f.prog*.5);o.faz=null}
 export function desmancharBarco(k,t){const o=hx(k).ob,x=o.b?.[t];if(!x?.q)return;x.q--;while(x.n>x.q*D.GENTE){x.n--;o.n--}if(t=='carga'&&!x.q)x.v=null;S.res.madeira=Math.max(S.res.madeira,Math.min(teto('madeira'),S.res.madeira+D.BARCOS[t].c.madeira/2))}
 export function porBarco(k,t,d){const o=hx(k).ob,x=o.b?.[t];if(!x||(d>0?livres()<=0||x.n>=x.q*D.GENTE:x.n<=0))return;x.n+=d;o.n+=d}
-const forcaPorto=b=>fator()*(1+.1*(b.o.nv-1));
+const forcaPorto=b=>fator()*memo()*bonus('porto')*(1+.1*(b.o.nv-1));
 // rede cheia: 1 barco na costa e mais 1 por cardume achado; os outros pescam metade
 export function pescaMar(b){const n=bc(b,'pesca').n,cheias=D.GENTE*(1+achadosMar('cardume').length);let antes=0;for(const q of obras()){if(q.k==b.k)break;if(q.d?.porto)antes+=bc(q,'pesca').n}const v=Math.max(0,Math.min(n,cheias-antes));return(v+(n-v)*.5)*D.BARCOS.pesca.peixe*forcaPorto(b)*est('peixe')*(S.res.madeira>.05?1:.5)}
 export function frete(b){const o=b.o,{leva,traz}=o.troca,x=bc(b,'carga'),at=Math.ceil(x.n/D.GENTE),v=D.BARCOS.carga.carga*(1+.1*(o.nv-1))*at,ql=v/D.VALE[leva],qt=v*(S.quer.includes(leva)?D.QUER:D.TROCA)/D.VALE[traz];return{leva,traz,ql,qt}}
-export const ritmoCarga=b=>bc(b,'carga').n/(Math.max(1,Math.ceil(bc(b,'carga').n/D.GENTE))*D.GENTE)*fator();
+export const ritmoCarga=b=>bc(b,'carga').n/(Math.max(1,Math.ceil(bc(b,'carga').n/D.GENTE))*D.GENTE)*fator()*memo()*bonus('porto');
 function ritmoPorto(b){const r={},p=pescaMar(b),x=bc(b,'carga');if(p){r.peixe=p;r.madeira=-bc(b,'pesca').n*D.BARCOS.pesca.conserto}if(x.v&&x.n){const v=60/D.BARCOS.carga.viagem*ritmoCarga(b);r[x.v.leva]=(r[x.v.leva]||0)-x.v.ql*v;r[x.v.traz]=(r[x.v.traz]||0)+x.v.qt*v}return r}
 const alvoMar=b=>{const L=Object.keys(S.hex).filter(k=>mapa[k].t=='~'&&!S.hex[k].rev);if(!L.length)return null;const c=mapa[b.k],perto=L.filter(k=>viz(mapa[k].x,mapa[k].z).some(p=>{const q=K(...p);return mapa[q]?.t=='~'&&S.hex[q].rev}));return(perto.length?perto:L).sort((p,q)=>(mapa[p].r>RAIO)-(mapa[q].r>RAIO)||dist([c.x,c.z],[mapa[p].x,mapa[p].z])-dist([c.x,c.z],[mapa[q].x,mapa[q].z])||(p<q?-1:1))[0]};
 function passoPorto(b,dt){const o=b.o,m=dt/60;
@@ -153,7 +172,7 @@ function passoPorto(b,dt){const o=b.o,m=dt/60;
  const y=o.b?.olheiro;if(y?.n){if(!y.alvo||(y.alvo!='longe'&&S.hex[y.alvo].rev)){y.alvo=alvoMar(b)||'longe';y.p=0}const T=y.alvo=='longe'?D.BARCOS.olheiro.longe:D.BARCOS.olheiro.tempo;y.p+=dt*y.n/D.GENTE*forcaPorto(b)/T;if(y.p>=1){if(y.alvo=='longe'){const L=['couro','ossos','sementes','ervas'],r=L[Math.random()*4|0];S.res[r]=Math.max(S.res[r],Math.min(teto(r),S.res[r]+8));diz(`O barco batedor voltou de longe com 8 de ${D.RES[r][0].toLowerCase()}.`,'bom')}else revelaMar(y.alvo);y.alvo=null}}}
 // ---------- passagem de época ----------
 export function requisitos(){const c=D.PASSAGEM.c;return[['Descobrir o cobre',!!S.feito.cobre],['Erguer o monumento',tem('monumento')],...Object.keys(c).map(r=>[`${c[r]} de ${D.RES[r][0].toLowerCase()}`,S.res[r]>=c[r]])]}
-export function iniciarPassagem(){if(S.passagem||S.era>1||requisitos().some(r=>!r[1]))return;for(const r in D.PASSAGEM.c)S.res[r]-=D.PASSAGEM.c[r];S.passagem={t:0,s:D.PASSAGEM.s};diz('Começou a passagem para a Idade dos Metais.','bom')}
+export function iniciarPassagem(){if(S.passagem||S.era>1||requisitos().some(r=>!r[1]))return;for(const r in D.PASSAGEM.c)S.res[r]-=D.PASSAGEM.c[r];S.passagem={t:0,s:tempoPassagem()};diz('Começou a passagem para a Idade dos Metais.','bom')}
 // ---------- tempo ----------
 // fora = jogo fechado: devolve false quando a crise deve esperar o jogador
 export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
@@ -179,9 +198,9 @@ export function passo(dt,fora){if(S.fim)return false;const m=dt/60;
  // doentes
  let cur=0;for(const d of S.doentes){if(d.cura>0){d.cura-=dt;if(d.cura<=0){d.fim=1;cur++}}else{d.t-=dt;if(d.t<=0)d.morto=1}}
  const mo=S.doentes.filter(d=>d.morto).length;S.doentes=S.doentes.filter(d=>!d.fim&&!d.morto);if(cur)diz(cur==1?'1 pessoa se curou.':cur+' pessoas se curaram.','bom');if(mo)morre(mo,'de doença','doente');
- for(const b of obras())if(b.d?.cura&&b.o.n){b.o.tc=(b.o.tc||0)+dt*b.o.n;if(b.o.tc>=60){const d=S.doentes.filter(x=>!x.cura).sort((x,y)=>x.t-y.t)[0];if(d&&S.res.ervas>=1&&S.res.agua>=1&&S.res.madeira>=2){S.res.ervas--;S.res.agua--;S.res.madeira-=2;d.cura=120;b.o.tc=0}else b.o.tc=60}}
+ for(const b of obras())if(b.d?.cura&&b.o.n){b.o.tc=(b.o.tc||0)+dt*b.o.n*memo()*bonus('curandeiro');if(b.o.tc>=60){const d=S.doentes.filter(x=>!x.cura).sort((x,y)=>x.t-y.t)[0];if(d&&S.res.ervas>=1&&S.res.agua>=1&&S.res.madeira>=2){S.res.ervas--;S.res.agua--;S.res.madeira-=2;d.cura=120;b.o.tc=0}else b.o.tc=60}}
  // gente nova
- if(comida()>.01&&bebida()>.01)for(const b of obras()){const c=capCasa(b.o);if(c&&b.o.occ<c){b.o.tn=(b.o.tn||0)+dt;if(b.o.tn>=60){b.o.tn=0;b.o.occ++;const n=pop();if(n%10==0&&n>(S.maior||0)){S.maior=n;diz(`A vila chegou a ${n} pessoas!`,'bom')}}}}
+ if(comida()>.01&&bebida()>.01)for(const b of obras()){const c=capCasa(b.o);if(c&&b.o.occ<c){b.o.tn=(b.o.tn||0)+dt*memo();if(b.o.tn>=60){b.o.tn=0;b.o.occ++;const n=pop();if(n%10==0&&n>(S.maior||0)){S.maior=n;diz(`A vila chegou a ${n} pessoas!`,'bom')}}}}
  // obras
  for(const k of canteiros()){const o=S.hex[k].obra;if(!o||o.pausa)continue;const f=Math.min(dt/o.s,1-o.prog);o.falta=null;for(const r in o.c)if(S.res[r]<o.c[r]*f-1e-9)o.falta=r;if(o.falta)continue;for(const r in o.c)S.res[r]-=o.c[r]*f;o.prog+=f;if(o.prog>=1-1e-9)fimObra(k)}
  // batedores
