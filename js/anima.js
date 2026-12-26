@@ -57,9 +57,9 @@ function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=
  // chegou na borda do hexágono novo: procura de um lado para o outro até o tempo acabar
  let i=1;while(i<pts.length-1&&comp[i]<d)i++;const f=(d-comp[i-1])/(comp[i]-comp[i-1]||1);let x=pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,y=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f;
  if(b.est=='indo'&&d>=par){const s=(b.p-par/v)*.55;x+=Math.sin(s)*30;y+=Math.sin(s*1.7)*12}return[x,y,b.est=='lobos'?2:1,pts.at(-1)]}
-function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
+function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas(),mt=J.mantos();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
  for(let i=0;i<n;i++){const o=passo[i],parado=L[2]!=1,x=L[0]+(L[2]==2?[0,-16,-4,-30][i]*dir:parado?[0,31,-33,56][i]:o[0]*dir),y=L[1]+(L[2]==2?[-4,-22,16,2][i]:parado?[0,-15,13,6][i]:o[1]);let q=G[i];if(!q)q=G[i]={x,y,d:0,v:dir<0,an:0};const dx=x-q.x,dy=y-q.y,D=Math.hypot(dx,dy),pas=Math.min(D,dt*(58+r1(i)*10)*Math.max(1,vel)*(D>240?3:D>90?1.7:1));
-  if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;q.vx=(q.vx||0)*.85+(dx/D*pas/Math.max(dt,.001))*.15;if(Math.abs(q.vx)>5)q.v=q.vx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.i=i}return G}
+  if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;q.vx=(q.vx||0)*.85+(dx/D*pas/Math.max(dt,.001))*.15;if(Math.abs(q.vx)>5)q.v=q.vx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.m={manto:1,mantoalfa:2}[mt[i]]||0;q.i=i}return G}
 export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;J_EST=J.S.est;AFU=J.S.afunda;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const c of M.celas()){const k=K(c.x,c.z),h=S.hex[k];if(!h?.rev)continue;const[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
@@ -67,7 +67,7 @@ export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;J_EST=J.
   trabalhadores(A,c,h,X,Y);if(h.ob?.id=='moinho')moinho(A,c,h,X,Y);if(h.ob?.id=='porto')porto(A,J,k,c,h,X,Y,dt*Math.min(4,vel));if(c.t=='~'&&h.mar)noMar(A,c,h,X,Y);
   for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
  coletores(A,J);
- for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,'andar',72,66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
+ for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,['andar','andarm','andara'][q.m||0],72,q.m?76:66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
  A.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1](g));passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
 // ---------- gente trabalhando ----------
 // linhas de trabalho.webp por gesto (a segunda é a mesma tarefa com outra pessoa) e duração de cada quadro

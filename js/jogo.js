@@ -26,7 +26,7 @@ export const capCasa=o=>D.lugares(o.id,o.nv);
 export const pop=()=>obras().reduce((a,b)=>a+(b.o.occ||0),0);
 export const lotacao=()=>obras().reduce((a,b)=>a+capCasa(b.o),0);
 export const temVaga=d=>d&&(d.p||d.grao||d.cura||d.conv||d.porto);
-export const vagasMao=k=>k=='agua'&&S.feito.balde?8:D.MAO_VAGAS;
+export const vagasMao=k=>k=='agua'&&S.feito.balde?8:D.MAO_VAGAS[k];
 export const trabalhando=()=>soma(S.mao,v=>v)+obras().reduce((a,b)=>a+(temVaga(b.d)?b.o.n||0:0),0)+S.bat.n;
 export const livres=()=>pop()-trabalhando()-S.doentes.length;
 export const tem=(id)=>obras().some(b=>b.o.id==id);
@@ -71,13 +71,14 @@ function safra(b,dt){const o=b.o,f0=faseSafra(o);cresce(b,dt);if(faseSafra(o)!=f
 function cresce(b,dt){const o=b.o;o.g=o.g||0;let q=dt*ritmoSafra(b)/D.SAFRA.s;while(q>1e-9){const c=D.SAFRA.colhe;if(o.g<c-1e-9){const x=Math.min(q,c-o.g);o.g+=x;q-=x;continue}const x=Math.min(q,1-o.g),t=colheita(b)*x/(1-c),v=teto('graos')-S.res.graos,y=t>0?Math.min(1,Math.max(0,v)/t):1;S.res.graos+=t*y;o.g+=x*y;o.cheio=y<.999;if(o.g>=1-1e-9)o.g=0;if(o.cheio)return;q-=x}o.cheio=false}
 // construções que transformam: ritmo cheio, sem olhar o estoque
 export function conversao(b){const f=fator()*memo()*bonus(b.o.id)*(b.o.n||0)*(1+.1*(b.o.nv-1))*distF(b.k)*(b.o.id=='moinho'?D.forcaMoinho(mapa[b.k].t,b.o.nv,S.est):1);if(b.d.assa){const q=(r,a)=>pode('obra',r)&&S.res[a]<teto(a)-.01?S.res[r]:0,C=q('carne','rcarne'),P=q('peixe','rpeixe'),T=C+P,w=T>1e-6?C/T:.5,n=b.d.assa*f;return{de:{carne:n*w,peixe:n*(1-w),madeira:f},para:{rcarne:n*w,rpeixe:n*(1-w)}}}const x=o=>Object.fromEntries(Object.entries(o).map(([r,v])=>[r,v*f]));return{de:x(b.d.conv.de),para:x(b.d.conv.para)}}
-export function producaoMao(k){const f=fator()*memo()*bonusMao(k)*S.mao[k]*(k=='agua'&&S.feito.balde?2:1),r={};for(const q in D.MAO[k].p)r[q]=D.MAO[k].p[q]*f*est(q);return r}
+export const nomeMao=k=>{const f=D.MAO_FERR[k];return'Coleta à mão'+(S.feito[f]?` com ${D.COM_FERR[f]}`:'')};
+export function producaoMao(k){const f=fator()*memo()*bonusMao(k)*S.mao[k]*(S.feito[D.MAO_FERR[k]]?2:1),r={};for(const q in D.MAO[k].p)r[q]=D.MAO[k].p[q]*f*est(q);return r}
 export function taxas(){const r={};for(const k in D.RES)r[k]=0;const j=p=>{for(const k in p)r[k]+=p[k]};for(const k in S.mao)if(S.mao[k])j(producaoMao(k));for(const b of obras())if(b.o.n&&b.d){j(producaoDe(b));if(b.d.porto)j(ritmoPorto(b));if(b.d.conv){const c=conversao(b),e=b.o.ef??1;for(const k in c.de)r[k]-=c.de[k]*e;for(const k in c.para)r[k]+=c.para[k]*e}}
  if(S.feito.aguaboa){r.agua+=r.aguaimp;r.aguaimp=0}const p=pop();r.comida=D.COMIDAS.reduce((a,k)=>a+r[k]*valor(k),0)-p;const sd=p*(S.est==1?1.25:1);if(!pode('vila','rsuco'))r.agua-=sd;else if(S.res.rsuco>.05)r.rsuco-=sd/D.SUCO_AGUA;else{const x=Math.max(0,Math.min(r.rsuco,sd/D.SUCO_AGUA));r.rsuco-=x;r.agua-=sd-x*D.SUCO_AGUA}if(S.est==3&&S.feito.fogo)r.madeira-=p*.5;return r}
 // de onde vem e para onde vai um recurso, por minuto. Obras e viagens ficam à parte, porque acabam
 export function balanco(r){const vem=[],vai=[],extra=[],p=pop(),nm=b=>D.nomeObra(b.o.id,b.o.nv,mapa[b.k].t),soma2=(L,n,v)=>{if(!(v>1e-6))return;const q=L.find(x=>x[0]==n);if(q){q[1]+=v;q[2]=(q[2]||1)+1}else L.push([n,v,1])},pega=(o,n)=>{for(const k in o){const alvo=k=='aguaimp'&&S.feito.aguaboa?'agua':k;if(alvo==r)soma2(o[k]>0?vem:vai,n,Math.abs(o[k]))}};
  if(r=='comida'){for(const c of D.COMIDAS){const b=balanco(c),v=(b.vem.reduce((a,x)=>a+x[1],0)-b.vai.filter(x=>x[0]!='A vila').reduce((a,x)=>a+x[1],0))*valor(c);soma2(v>0?vem:vai,D.RES[c][0],Math.abs(v))}soma2(vai,'A vila',p);const s=L=>L.reduce((a,x)=>a+x[1],0);return{vem,vai,extra,prod:s(vem),cons:s(vai),tem:comida(),teto:0}}
- for(const k in S.mao)if(S.mao[k])pega(producaoMao(k),'Coleta à mão');
+ for(const k in S.mao)if(S.mao[k])pega(producaoMao(k),nomeMao(k));
  for(const b of obras()){if(!b.d||!b.o.n)continue;pega(producaoDe(b),b.d.grao?nm(b)+' (média da safra)':nm(b));if(b.d.porto)pega(ritmoPorto(b),'Barcos');if(b.d.conv){const c=conversao(b),e=b.o.ef??1;for(const k in c.de)if(k==r)soma2(vai,nm(b),c.de[k]*e);for(const k in c.para)if(k==r)soma2(vem,nm(b),c.para[k]*e)}}
  if(r=='agua')soma2(vai,'A vila',Math.max(0,p*(S.est==1?1.25:1)-(_come?.rsuco||0)*D.SUCO_AGUA-(_come?.aguaimp||0)));else if(_come?.[r])soma2(vai,'A vila',_come[r]);
  if(r=='madeira'&&S.est==3&&S.feito.fogo)soma2(vai,'Fogueira',p*.5);
