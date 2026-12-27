@@ -1,6 +1,6 @@
 # Idle Game
 
-Jogo incremental de gestão de vila, da Idade da Pedra em diante, com misturas de materiais. Página publicada pelo GitHub Pages; pode ser instalada na tela inicial e joga sem internet.
+Jogo incremental de gestão de vila, da Antiguidade em diante, com misturas de materiais. Página publicada pelo GitHub Pages; pode ser instalada na tela inicial e joga sem internet.
 
 - `js/dados.js`: números e receitas
 - `js/motor.js`: criação do mundo e cálculo dos hexágonos (rio, canal, costa)

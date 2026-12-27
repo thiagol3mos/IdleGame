@@ -26,9 +26,10 @@ export const campo=(c,x,z,semCanal)=>{const wx=x+c.ox,wz=z+c.oz,h=hexd(x,z),k=.1
 // ---------- criação do mundo ----------
 // os 6 círculos do começo são sorteados com garantias; dali para fora, o mundo continua por ruído até o grande oceano
 export const MUNDO=30;
-export function criarMundo(semente,LOBOS){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS);if(M)return ampliar(M,semente,LOBOS)}throw Error('mundo')}
+// v: 2 = montanha certa no 4º círculo e caverna certa no 5º, sem lobos; vilas mais velhas continuam com o mapa delas
+export function criarMundo(semente,LOBOS,v=1){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS,v);if(M)return ampliar(M,semente,LOBOS,v)}throw Error('mundo')}
 const CLIMA={frio:'MMVXFFPQPF',umido:'SSBFFPPLSF',seco:'EDDEPUCEQD',temp:'PPFFCOGPBQPO'},GRUPO={M:'frio',V:'frio',X:'frio',S:'umido',B:'umido',E:'seco',D:'seco',U:'seco'};
-function ampliar(M,semente,LOBOS){const a=(semente%7919)*1.37,b=(semente%6101)*2.11,f=(x,z,e,o)=>ruido(x/e+a+o,z/e+b-o)+ruido(x/e*2.1+a-o,z/e*2.1+b+o)*.5+ruido(x/e*4.3+o,z/e*4.3+a)*.25,S=(x,z,n)=>hsh(x*31+n*977+(semente&65535),z*57-n*431+(semente>>>16));
+function ampliar(M,semente,LOBOS,v){const a=(semente%7919)*1.37,b=(semente%6101)*2.11,f=(x,z,e,o)=>ruido(x/e+a+o,z/e+b-o)+ruido(x/e*2.1+a-o,z/e*2.1+b+o)*.5+ruido(x/e*4.3+o,z/e*4.3+a)*.25,S=(x,z,n)=>hsh(x*31+n*977+(semente&65535),z*57-n*431+(semente>>>16));
  const borda=Object.values(M).filter(c=>c.r==RAIO),novo=[];
  for(let z=CEN[1]-MUNDO;z<=CEN[1]+MUNDO;z++)for(let x=CEN[0]-MUNDO-1;x<=CEN[0]+MUNDO+1;x++){const r=anel(x,z);if(r<=RAIO||r>MUNDO)continue;
   const ox=Math.sqrt(3)*(x+(z&1)/2),oz=1.5*z,p=borda.reduce((m,c)=>{const d=(c.ox-ox)**2+(c.oz-oz)**2;return d<m[0]?[d,c]:m},[1e9])[1],w=Math.max(0,1-(r-RAIO)/5);
@@ -40,7 +41,7 @@ function ampliar(M,semente,LOBOS){const a=(semente%7919)*1.37,b=(semente%6101)*2
  for(const c of Object.values(M))if(c.t=='K'){c.mar=viz(c.x,c.z).map(p=>M[K(...p)]?.t=='~');if(c.r<=RAIO)preparar(c)}
  for(const c of novo){delete c.g;const ch=(LOBOS[c.t]||0)*.7;c.lobos=S(c.x,c.z,4)<ch?(c.r<=12?12:c.r<=20?15:18):0;c.lobos0=c.lobos;preparar(c)}
  return M}
-function sortear(semente,LOBOS){
+function sortear(semente,LOBOS,v){
  let sd0=semente>>>0||1;const R=()=>{sd0=(Math.imul(sd0,1664525)+1013904223)>>>0;return sd0/4294967296},pick=a=>a[Math.floor(R()*a.length)],emb=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const cells=[];for(let z=0;z<=CEN[1]*2;z++)for(let x=0;x<=CEN[0]*2;x++)if(anel(x,z)<=RAIO)cells.push([x,z]);
  const T={},ang=(x,z)=>Math.atan2((z-CEN[1])*1.5,(x+(z&1)/2-CEN[0])*1.732);
@@ -57,7 +58,7 @@ function sortear(semente,LOBOS){
   T[k]=g=='frio'?(r<5?pick(['F','F','P','Q','C','P']):pick(['M','M','V','M','X','F'])):g=='umido'?pick(['S','B','P','F','S','P','F']):g=='seco'?(r<4?pick(['P','C','O','P','G']):pick(['E','D','D','E','P','U'])):pick(['P','F','C','O','P','G','P'])}
  // garantias: pedreira no 2º círculo, campo de caça no 2º, pântano no 3º, campo fértil no 3º, montanha ou caverna no 5º
  const garante=(r,tipos,novo,ev=[])=>{const a=cells.filter(p=>anel(...p)==r);if(!a.some(p=>tipos.includes(T[K(...p)]))){const b=a.filter(p=>!('~'+ev.join('')).includes(T[K(...p)])&&dif(ang(...p),aMar)>.8);T[K(...pick(b))]=novo}};
- garante(2,'Q','Q');garante(2,'C','C',['Q']);garante(3,'S','S');garante(3,'G','G',['S']);garante(5,'MV','M');
+ garante(2,'Q','Q');garante(2,'C','C',['Q']);garante(3,'S','S');garante(3,'G','G',['S']);if(v>1){garante(4,'M','M',['S','G']);garante(5,'V','V',['M'])}else garante(5,'MV','M');
  // rio do lago até a costa: caminho mais barato
  const vm=(x,z)=>viz(x,z).some(p=>T[K(...p)]=='~'),custo={},de={},fila=[[0,lago]];custo[K(...lago)]=0;let fim=null;
  while(fila.length){fila.sort((a,b)=>a[0]-b[0]);const [c,p]=fila.shift();if(vm(...p)&&anel(...p)>1){fim=p;break}for(const q of viz(...p)){const k=K(...q);if(!T[k]||anel(...q)<2||T[k]=='~'||'QSC'.includes(T[k]))continue;const n=c+1+R()*1.6;if(!(k in custo)||n<custo[k]){custo[k]=n;de[k]=p;fila.push([n,q])}}}
@@ -73,6 +74,7 @@ function sortear(semente,LOBOS){
  const viza=mr.flatMap(p=>viz(...p)).map(p=>M[K(...p)]).filter(c=>c&&c.r>=2&&'PFOB'.includes(c.t)&&!c.lig.length);
  if(viza.length&&!viza.some(c=>c.t=='G'))pick(viza).t='G';
  for(const c of Object.values(M)){const ch=c.r>=3?LOBOS[c.t]||0:0;c.lobos=R()<ch?Math.min(4,c.r-1)*3:0;c.lobos0=c.lobos;preparar(c)}
- const A=Object.values(M),q=(r,t)=>A.some(c=>c.r==r&&t.includes(c.t));if(!fim||!q(2,'Q')||!q(2,'C')||!q(3,'S')||!q(5,'MV')||!A.some(c=>c.t=='G'&&viz(c.x,c.z).some(p=>'RL'.includes(M[K(...p)]?.t))))return null;
+ if(v>1)for(const[r,t]of[[4,'M'],[5,'V']]){const L=Object.values(M).filter(c=>c.r==r&&c.t==t),c=L.find(c=>!c.lobos)||L[0];if(c)c.lobos=c.lobos0=0}
+ const A=Object.values(M),q=(r,t)=>A.some(c=>c.r==r&&t.includes(c.t));if(!fim||!q(2,'Q')||!q(2,'C')||!q(3,'S')||(v>1?!q(4,'M')||!q(5,'V'):!q(5,'MV'))||!A.some(c=>c.t=='G'&&viz(c.x,c.z).some(p=>'RL'.includes(M[K(...p)]?.t))))return null;
  return M;
 }

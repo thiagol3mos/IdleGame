@@ -63,7 +63,7 @@ function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas
 export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;J_EST=J.S.est;AFU=J.S.afunda;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const c of M.celas()){const k=K(c.x,c.z),h=S.hex[k];if(!h?.rev)continue;const[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
-  if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?h.ob.nv>1||M.epocaTela()>1?'oA32':'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
+  if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?h.ob.nv>1?'oA32':'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
   trabalhadores(A,c,h,X,Y);if(h.ob?.id=='moinho')moinho(A,c,h,X,Y);if(h.ob?.id=='porto')porto(A,J,k,c,h,X,Y,dt*Math.min(4,vel));if(c.t=='~'&&h.mar)noMar(A,c,h,X,Y);
   for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
  coletores(A,J);
@@ -93,10 +93,10 @@ const MAOS={frutas:['O','colhe',[[-38,72,-1],[38,72,1],[-42,24,-1],[42,24,1]]],a
 const FRENTE=[[-52,94,1],[-14,106,1],[26,104,-1],[62,92,-1]];
 const SAI=[[1,0],[.5,.866],[-.5,.866],[-1,0],[-.5,-.866],[.5,-.866]];
 function coletores(A,J){const S=J.S;for(const m in MAOS){const q=Math.min(4,S.mao[m]||0);if(!q)continue;const[t,gesto,P]=MAOS[m];let k=null,nota=1e9;for(const i in S.hex){const c=J.mapa[i],h=S.hex[i];if(c.t!=t||!h.rev||h.lobos)continue;const v=c.r+(h.ob||h.obra?50:0);if(v<nota){nota=v;k=i}}if(!k)continue;
-  const c=J.mapa[k],h=S.hex[k],[X,Y]=M.pos(c);let L=h.ob||h.obra?FRENTE:P;if(t=='L'&&L==P)L=P.filter(p=>!(c.saida||[]).some(s=>{const n=Math.hypot(p[0],p[1]*1.3);return(p[0]*SAI[s.d][0]+p[1]*1.3*SAI[s.d][1])/n>.9}));L.slice(0,q).forEach((p,i)=>pessoa(A,'m'+m+i,gesto,X+p[0],Y+p[1],p[2],c.x*7+c.z*11+i*5,i))}}
+  const c=J.mapa[k],h=S.hex[k],[X,Y]=M.pos(c);let L=h.ob||h.obra?FRENTE:P;if(t=='L'&&L==P)L=P.filter(p=>!(c.saida||[]).some(s=>{const n=Math.hypot(p[0],p[1]*1.3);return(p[0]*SAI[s.d][0]+p[1]*1.3*SAI[s.d][1])/n>.9}));const e=t=='L'&&L!=FRENTE?1.1:1;L.slice(0,q).forEach((p,i)=>pessoa(A,'m'+m+i,gesto,X+p[0]*e,Y+p[1]*e,p[2],c.x*7+c.z*11+i*5,i))}}
 const FT={};let ritmo=1,inverno=false,J_EST=0,AFU=null;
-function trabalhadores(A,c,h,X,Y){const o=h.ob;if(!o?.n||h.lobos||(o.id=='plantacao'&&inverno))return;if(o.id=='moinho'&&(c.t=='R'||o.nv<2))return;const anda=!D_CONV.has(o.id)||(o.ef??1)>.05,nm=M.nomeDe(c,h),P=lugares(o.id=='plantacao'&&nm!='ic32'&&!nm.startsWith('mt_')?'campo':nm);if(!P)return;
- const v=r1(c.x+c.z*3)<.5?1:0;for(let i=0;i<Math.min(4,o.n);i++){const [px,py,l,outro,x2,y2]=P[1][i];if(outro!='nada')pessoa(A,c.x+','+c.z+','+i,outro||P[0],X+px,Y+py,l,c.x*13+c.z*29+i*5,i+v,anda,x2!=null?[X+x2,Y+y2]:null)}}
+function trabalhadores(A,c,h,X,Y){const o=h.ob;if(!o?.n||h.lobos||(o.id=='plantacao'&&inverno))return;if(o.id=='moinho'&&(c.t=='R'||o.nv<2))return;const anda=!D_CONV.has(o.id)||(o.ef??1)>.05,nm=M.nomeDe(c,h),P=lugares(o.id=='plantacao'&&nm!='ic32'&&!nm.startsWith('mt_')?'campo':nm);if(!P)return;const e=o.id=='plantacao'||o.id=='pesca'?1.1:1; // lago e campo crescem com o hexágono
+ const v=r1(c.x+c.z*3)<.5?1:0;for(let i=0;i<Math.min(4,o.n);i++){const [px,py,l,outro,x2,y2]=P[1][i];if(outro!='nada')pessoa(A,c.x+','+c.z+','+i,outro||P[0],X+px*e,Y+py*e,l,c.x*13+c.z*29+i*5,i+v,anda,x2!=null?[X+x2*e,Y+y2*e]:null)}}
 const D_CONV=new Set(['moinho','padaria','adega','churrasqueira','curral','fundicao','ferreiro']);
 // ida e volta entre dois pontos, com uma parada em cada ponta
 function passeio(q,x,y,p,ligado){const d=Math.hypot(p[0]-x,p[1]-y),T=d/26,c=2*T+2.4;if(ligado&&!RM.matches)q.w=((q.w??q.v*7)+ritmo)%c;const t=(q.w||0)%c;let f,volta=false,anda=true;if(t<T)f=t/T;else if(t<T+1.2){f=1;anda=false}else if(t<2*T+1.2){f=1-(t-T-1.2)/T;volta=true}else{f=0;anda=false}return[x+(p[0]-x)*f,y+(p[1]-y)*f,(p[0]<x)!=volta,anda?(f*d/10.5|0)%4:1]}
@@ -107,11 +107,11 @@ function pessoa(A,id,gesto,x,y,l,s,qual,ligado=true,ate=null){const[L,D]=GESTO[g
 // ---------- porto, barcos e o que há no mar ----------
 // píer: [espelhado, começo na terra, ponta no mar] dentro do desenho de 133x89
 const PIER={bd:[0,[10,24],[124,74]],be:[1,[123,24],[9,74]],cd:[1,[9,74],[123,24]],ce:[0,[124,74],[10,24]]};
-export function ondePier(c){const m=c.mar||[];let q,s;if(m[0]||m[1]){q='bd';s=m[0]&&m[1]?[14,4]:m[0]?[40,-16]:[-14,34]}else if(m[2]||m[3]){q='be';s=m[2]&&m[3]?[-14,4]:m[3]?[-40,-16]:[14,34]}else if(m[5]){q='cd';s=[-6,-34]}else{q='ce';s=[6,-34]}
+export function ondePier(c){const m=c.mar||[];let q,s;if(m[0]||m[1]){q='bd';s=m[0]&&m[1]?[14,4]:m[0]?[40,-16]:[-14,34]}else if(m[2]||m[3]){q='be';s=m[2]&&m[3]?[-14,4]:m[3]?[-40,-16]:[14,34]}else if(m[5]){q='cd';s=[-6,-34]}else{q='ce';s=[6,-34]}s=s.map(v=>v*1.1);
  const[v,a,b]=PIER[q],d=[b[0]-a[0],b[1]-a[1]];return{v,a,ini:s,fim:[s[0]+d[0],s[1]+d[1]],casa:[s[0]-Math.sign(d[0])*30,s[1]+(d[1]>0?4:24)],lado:q[1]=='e'}}
 const FROTA={};
 function rotaMar(J,de,para){const F=[de],V={[de]:null};while(F.length){const k=F.shift();if(k==para)break;const c=J.mapa[k];for(const p of viz(c.x,c.z)){const n=K(...p);if(J.mapa[n]?.t=='~'&&!(n in V)){V[n]=k;F.push(n)}}}if(!(para in V))return[];const L=[];for(let k=para;k;k=V[k])L.unshift(k);return L}
-function porto(A,J,k,c,h,X,Y,dt){const o=h.ob,P=ondePier(c),g2=o.nv>1,casa=M.img(M.epocaTela()>1?'mt_porto'+(g2?'2':''):g2?'por2':'por1'),pier=M.img('pier'),S=J.S;
+function porto(A,J,k,c,h,X,Y,dt){const o=h.ob,P=ondePier(c),g2=o.nv>1,casa=M.img(o.nv>2&&M.temMetal()?'mt_porto'+(o.nv>3?'2':''):g2?'por2':'por1'),pier=M.img('pier'),S=J.S;
  A.push([Y+P.ini[1]-40,g=>{g.save();g.translate(X+P.ini[0],Y+P.ini[1]);if(P.v)g.scale(-1,1);const ax=P.v?133-P.a[0]:P.a[0];g.drawImage(pier,-ax,-P.a[1]);g.restore()}]);
  const cx=X+P.casa[0],cy=Y+P.casa[1]+20;A.push([cy-8,g=>{sombra(g,cx,cy-8,casa.width>120?62:50,17);g.save();g.translate(cx,cy);if(P.lado)g.scale(-1,1);g.drawImage(casa,-casa.width/2,-casa.height);g.restore()}]);
  const vz=viz(c.x,c.z).map(p=>K(...p)),mar=vz.filter(n=>J.mapa[n]?.t=='~');if(!mar.length||!o.b)return;const ponta=[X+P.fim[0],Y+P.fim[1]],dist=n=>{const p=M.pos(J.mapa[n]);return Math.hypot(p[0]-ponta[0],p[1]-ponta[1])},casaMar=mar.sort((a,b)=>dist(a)-dist(b))[0];
@@ -134,7 +134,7 @@ function noMar(A,c,h,X,Y){if(h.mar=='vila'){const i=M.img('ilha');A.push([Y-60,g
 // ---------- moinhos ----------
 const GIRO={};
 function moinho(A,c,h,X,Y){const o=h.ob,k=c.x+','+c.z,liga=o.n>0&&(o.ef??1)>.05&&!RM.matches;let q=GIRO[k];if(!q)q=GIRO[k]={a:r1(c.x*3+c.z)*6,v:0};const n=Math.min(4,o.n);
- if(c.t=='R'){q.v+=((liga?.85+(J_EST==1?-.3:0):0)-q.v)*Math.min(1,ritmo*1.2);q.a+=q.v*ritmo;const m=M.margem(c),g2=o.nv>1||M.epocaTela()>1,x=X+m.x,y=Y+m.y,f=m.f,casa=M.img(M.aguaImg(o)),roda=M.img(g2?'roda2':'roda1'),[bx,by,tx,ty]=g2?[62,130,110,113]:[54,105,93,85],R=(g2?68:57)*(g2?.62:.6),e=(g2?.62:.6),rx=(tx-bx+3)*f,ry=ty-by+1,fy=ry+R*.92;
+ if(c.t=='R'){q.v+=((liga?.85+(J_EST==1?-.3:0):0)-q.v)*Math.min(1,ritmo*1.2);q.a+=q.v*ritmo;const m=M.margem(c),g2=o.nv>1,x=X+m.x,y=Y+m.y,f=m.f,casa=M.img(M.aguaImg(o)),roda=M.img(g2?'roda2':'roda1'),[bx,by,tx,ty]=g2?[62,130,110,113]:[54,105,93,85],R=(g2?68:57)*(g2?.62:.6),e=(g2?.62:.6),rx=(tx-bx+3)*f,ry=ty-by+1,fy=ry+R*.92;
   A.push([y+6,g=>{sombra(g,x,y+4,46,16);g.save();g.translate(x,y+12);g.scale(f,1);g.drawImage(casa,-bx,-by);g.restore();
    g.save();g.translate(x+rx,y+12+ry);g.beginPath();g.rect(-R*1.2,-R*1.4,R*2.4,R*2.28);g.clip();g.transform(.72*f,-.34,0,.92,0,0);g.rotate(q.a);g.drawImage(roda,-roda.width/2*e,-roda.height/2*e,roda.width*e,roda.height*e);g.restore();
    // água batendo nas pás
@@ -145,7 +145,7 @@ function moinho(A,c,h,X,Y){const o=h.ob,k=c.x+','+c.z,liga=o.n>0&&(o.ef??1)>.05&
   A.push([Y+2,g=>{for(let i=0;i<B;i++){const an=q.a+i*Math.PI/2,a=maos(an),b=maos(an+Math.PI);for(const[co,w]of[['#2e1b10',8],['#7a4f2b',5],['#a06d3e',2]]){g.strokeStyle=co;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(a[0],a[1]-(w==2?1:0));g.lineTo(b[0],b[1]-(w==2?1:0));g.stroke()}}g.fillStyle='#2e1b10';g.fillRect(X-7,Y-39,14,12);g.fillStyle='#8a5a32';g.fillRect(X-5,Y-37,10,8)}]);
   for(const[an,i]of P){const x=X+Math.cos(an)*80,y=Y+10+Math.sin(an)*41,v=Math.sin(an)>0;A.push([y,g=>{sombra(g,x,y,12);quadro(g,'trabalho',104,84,16,liga?(q.a*80/10.5+i*1.5|0)%4:1,x,y,.86,v)}])}return}
  // pás do moinho de vento
- const raj=.55+.45*Math.sin(tempo*.55-X*.0032-Y*.0016);q.v+=((liga?.55+.5*raj:.04)-q.v)*Math.min(1,ritmo*.8);if(!RM.matches)q.a+=q.v*ritmo;const g3=o.nv>2||M.epocaTela()>1,p=M.img(g3?'pas2':'pas1'),[tx,ty,e]=g3?[-48,-50,.95]:[-57,-27,.88];
+ const raj=.55+.45*Math.sin(tempo*.55-X*.0032-Y*.0016);q.v+=((liga?.55+.5*raj:.04)-q.v)*Math.min(1,ritmo*.8);if(!RM.matches)q.a+=q.v*ritmo;const g3=o.nv>2,p=M.img(g3?'pas2':'pas1'),[tx,ty,e]=g3?[-48,-50,.95]:[-57,-27,.88];
  A.push([Y+46,g=>{g.save();g.translate(X+tx,Y+ty);g.transform(.74,.33,0,.93,0,0);g.rotate(q.a);g.drawImage(p,-p.width/2*e,-p.height/2*e,p.width*e,p.height*e);g.restore()}])}
 function fogo(g,x,y,e,n){if(RM.matches)return;const t=T(),l=.75+.25*Math.sin(t*9+n)*Math.sin(t*5.3),R=62*e*(.92+.08*l);g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,2,x,y,R);q.addColorStop(0,`rgb(255 150 50/${.20*l})`);q.addColorStop(1,'rgb(255 120 30/0)');g.fillStyle=q;g.beginPath();g.ellipse(x,y,R,R*.7,0,0,7);g.fill();g.restore();
  for(let i=0;i<5;i++){const f=((t*.23+i/5+n*.13)%1),a=Math.sin(Math.PI*Math.min(1,f*1.15))*.20;if(a<=0)continue;g.fillStyle=`rgb(214 208 196/${a})`;const s=Math.round((2.5+f*8)*e);const px=Math.round(x+(f*f*26+Math.sin(t*1.3+i*2)*3)*e),py=Math.round(y-10-f*66*e);g.beginPath();g.ellipse(px,py,s,s*.8,0,0,7);g.fill()}}
