@@ -90,7 +90,7 @@ export const GRANDE=12,ALFA=.34;                      // força da alcateia gran
 // Moinho: na planície é pedra de moer (nível 1) e vira moinho de vento (nível 2); no rio, a água faz a força
 export const RIO=[1.5,1.05,1.5,1.5],VENTO=1.5;
 export const forcaMoinho=(t,nv,est)=>t=='R'?RIO[est]:nv>1?VENTO:1;
-export const nomeObra=(id,nv,t)=>id=='churrasqueira'&&nv<2?'Fogo de chão':id!='moinho'?nv>2&&NOME2[id]||nomeTipo(id):t=='R'?'Moinho de água':nv>1?'Moinho de vento':'Moinho';
+export const nomeObra=(id,nv,t)=>id!='moinho'?nv>2&&NOME2[id]||nomeTipo(id):t=='R'?'Moinho de água':nv>1?'Moinho de vento':'Moinho';
 export const pedeNivel=(id,nv,t)=>id=='moinho'?(t=='R'?'ceramica':'pas'):OBRAS[id].n2;
 // alguma das descobertas basta
 export const liberada=(id,f)=>['req','req2','req3'].some(q=>f[OBRAS[id][q]]);

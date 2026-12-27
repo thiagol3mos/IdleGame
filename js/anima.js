@@ -60,7 +60,8 @@ function lider(J){const b=J.S.bat,mapa=J.mapa,cen=K(...CEN);if(!b.alvo){const p=
 function gente(J,dt,vel){const S=J.S,b=S.bat,n=S.feito.batedores?b.n:0,a=J.armas(),mt=J.mantos();while(G.length>n)G.pop();if(!n)return[];const L=lider(J),alvo=L[3],dir=alvo?Math.sign(alvo[0]-L[0])||1:1;
  for(let i=0;i<n;i++){const o=passo[i],parado=L[2]!=1,x=L[0]+(L[2]==2?[0,-16,-4,-30][i]*dir:parado?[0,31,-33,56][i]:o[0]*dir),y=L[1]+(L[2]==2?[-4,-22,16,2][i]:parado?[0,-15,13,6][i]:o[1]);let q=G[i];if(!q)q=G[i]={x,y,d:0,v:dir<0,an:0};const dx=x-q.x,dy=y-q.y,D=Math.hypot(dx,dy),pas=Math.min(D,dt*(58+r1(i)*10)*Math.max(1,vel)*(D>240?3:D>90?1.7:1));
   if(D>.6){q.x+=dx/D*pas;q.y+=dy/D*pas;q.d+=pas;q.an=.12;q.vx=(q.vx||0)*.85+(dx/D*pas/Math.max(dt,.001))*.15;if(Math.abs(q.vx)>5)q.v=q.vx<0}else q.an-=dt;if(q.an<=0){if(L[2]==2)q.v=dir<0}q.l={machado:1,lanca:2,arco:3}[a[i]]||0;q.m={manto:1,mantoalfa:2}[mt[i]]||0;q.i=i}return G}
-export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;J_EST=J.S.est;AFU=J.S.afunda;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
+let erroA='';                                        // um desenho com defeito é pulado; os outros continuam
+export function vivos(g,J,dt,vel,etiqueta){tempo+=Math.max(0,dt);inverno=J.S.est==3;J_EST=J.S.est;AFU=J.S.afunda;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const c of M.celas()){const k=K(c.x,c.z),h=S.hex[k];if(!h?.rev)continue;const[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
   if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?h.ob.nv>1?'oA32':'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
@@ -68,7 +69,7 @@ export function vivos(g,J,dt,vel,etiqueta){tempo+=dt;inverno=J.S.est==3;J_EST=J.
   for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
  coletores(A,J);
  for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,['andar','andarm','andara'][q.m||0],72,q.m?76:66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
- A.sort((x,y)=>x[0]-y[0]).forEach(x=>x[1](g));passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
+ A.sort((x,y)=>x[0]-y[0]).forEach(x=>{const m=g.getTransform();try{x[1](g)}catch(e){for(let i=0;i<9;i++)g.restore();g.setTransform(m);g.globalAlpha=1;if(erroA!=e.message){erroA=e.message;console.error(e)}}});passaros(g,J);return G[0]?[G.reduce((s,q)=>s+q.x,0)/G.length,Math.min(...G.map(q=>q.y))-54]:null}
 // ---------- gente trabalhando ----------
 // linhas de trabalho.webp por gesto (a segunda é a mesma tarefa com outra pessoa) e duração de cada quadro
 const GESTO={corta:[[0,9],[.5,.1,.36,.26]],colhe:[[1,10],[.7,.45,.6,.5]],pesca:[[2,11],[1.1,.9,0,.8]],quebra:[[3],[.55,.1,.4,.3]],cava:[[5],[.5,.3,.34,.36]],enxada:[[4],[.5,.12,.42,.36]],junta:[[6],[.6,.5,.55,.6]],lanca:[[7],[2.6,.5,.22,.45]],cura:[[8],[.9,.35,.35,.8]],agua:[[12],[.6,.8,.5,.7]],galho:[[13],[.6,.45,.5,.9]],fibra:[[14],[.5,.5,.5,.8]],pedra:[[15],[.6,.5,.5,.7]],empurra:[[16],[.2,.2,.2,.2]],assa:[[17],[.7,.6,.6,.9]],mexe:[[18],[.45,.3,.45,.4]],leva:[[19],[.2,.2,.2,.2]],gira:[[20],[.45,.35,.45,.35]],abana:[[21],[.22,.14,.22,.14]],lenha:[[22],[.2,.2,.2,.2]],bandeja:[[23],[.2,.2,.2,.2]],martela:[[24],[.5,.09,.32,.3]],funde:[[25],[.9,.3,1,.5]],fole:[[26],[.34,.18,.34,.2]],mineira:[[27],[.55,.1,.4,.3]],serra:[[28],[.22,.14,.22,.14]],semeia:[[29],[.55,.2,.4,.35]],feno:[[30],[.5,.25,.3,.45]],caixa:[[31],[.2,.2,.2,.2]],dupla:[[32],[.34,.2,.34,.2]],cobre:[[33,34],[.5,.1,.36,.26]]};
@@ -130,7 +131,7 @@ function porto(A,J,k,c,h,X,Y,dt){const o=h.ob,P=ondePier(c),g2=o.nv>1,casa=M.img
 function noMar(A,c,h,X,Y){if(h.mar=='vila'){const i=M.img('ilha');A.push([Y-60,g=>{g.fillStyle='rgb(150 205 215/.30)';g.beginPath();g.ellipse(X,Y+8,i.width*.53,i.height*.40+Math.sin(tempo)*2,0,0,7);g.fill();g.drawImage(i,X-i.width/2,Y-i.height*.56)}])}
  else if(h.mar=='naufragio'){const i=M.img('naufragio'),f=AFU?.[c.x+','+c.z]!=null?Math.max(0,Math.min(1,AFU[c.x+','+c.z]/40)):1;A.push([Y+30,g=>{g.fillStyle=`rgb(16 52 82/${.35*f})`;g.beginPath();g.ellipse(X,Y+28,60,18,0,0,7);g.fill();g.save();g.globalAlpha=f;g.drawImage(i,X-i.width/2,Y+44-i.height+(1-f)*16);g.restore()}])}
  else if(h.mar=='cardume'){const s=Math.abs(c.x*7+c.z*3);A.push([Y+10,g=>{g.fillStyle='rgb(14 48 76/.42)';for(let j=0;j<7;j++){const a=tempo*.45+j*.9+s,rx=46+8*Math.sin(j*2.1);g.save();g.translate(X+Math.cos(a)*rx,Y+Math.sin(a)*rx*.45);g.rotate(Math.atan2(Math.cos(a)*.45,-Math.sin(a)));g.beginPath();g.ellipse(0,0,8,3,0,0,7);g.fill();g.beginPath();g.moveTo(-7,0);g.lineTo(-12,-3.5);g.lineTo(-12,3.5);g.fill();g.restore()}
-  const t=(tempo+s*1.7)%5;if(t<1.5){const i=M.img('peixe'+(1+(Math.floor((tempo+s*1.7)/5)+s)%3));g.globalAlpha=Math.min(1,t*6,(1.5-t)*6);g.drawImage(i,X-i.width/2,Y+22-i.height-Math.sin(t/1.5*3.14)*12);g.globalAlpha=1}}])}}
+  const t=(tempo+s*1.7)%5;if(t<1.5){const i=M.img('peixe'+(1+Math.abs(Math.floor((tempo+s*1.7)/5)+s)%3));g.globalAlpha=Math.min(1,t*6,(1.5-t)*6);g.drawImage(i,X-i.width/2,Y+22-i.height-Math.sin(t/1.5*3.14)*12);g.globalAlpha=1}}])}}
 // ---------- moinhos ----------
 const GIRO={};
 function moinho(A,c,h,X,Y){const o=h.ob,k=c.x+','+c.z,liga=o.n>0&&!o.para&&(o.ef??1)>.05&&!RM.matches;let q=GIRO[k];if(!q)q=GIRO[k]={a:r1(c.x*3+c.z)*6,v:0};const n=Math.min(4,o.n);
