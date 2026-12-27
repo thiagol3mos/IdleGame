@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html data-cor="azul2" lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -9,14 +9,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Idle Game">
-<meta name="theme-color" content="#2a2119">
+<meta name="theme-color" content="#24485c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>try{document.documentElement.dataset.cor=localStorage.getItem("idlegame.cor")||"azul2"}catch(e){}</script>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header id="topo"></header><button id="dupla" data-a="dupla" hidden><i></i></button>
+<header id="topo"><div id="fixo"></div><div id="recs"></div></header><button id="dupla" data-a="dupla" hidden><i></i></button>
 <main id="palco"><canvas id="mapa" aria-label="Mapa da vila"></canvas><div id="alto"><div id="hexas" aria-label="Avisos da vila"></div><div id="dica"></div></div>
 <div id="nova" role="status" hidden><b>Versão nova pronta</b><button class="pri" data-a="atualiza">Atualizar</button><button data-a="nova-depois">Depois</button></div>
 <div id="pausado" role="status" hidden><b>Jogo pausado</b><button class="pri" data-a="pausa">Continuar</button></div>
