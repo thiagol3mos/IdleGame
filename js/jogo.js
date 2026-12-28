@@ -220,7 +220,7 @@ export const qtd=k=>D.ITENS[k]?S.itens[k]||0:S.res[k];
 const gasta=(k,n=1)=>{if(D.ITENS[k])S.itens[k]-=n;else S.res[k]-=n};
 export const receita=(a,b)=>D.receitas().find(r=>(r[0]==a&&r[1]==b)||(r[0]==b&&r[1]==a));
 export const par=(a,b)=>[a,b].sort().join('+');
-export function misturar(a,b){if(a==b?qtd(a)<2:(qtd(a)<1||qtd(b)<1))return{r:'falta'};if(S.falhas.includes(par(a,b)))return{r:'repetida'};gasta(a);gasta(b);const r=receita(a,b);if(!r){S.falhas.push(par(a,b));anota(`Misturamos ${D.nome(a).toLowerCase()} com ${D.nome(b).toLowerCase()}. Não deu em nada.`,'nada');return{r:'falhou'}}return{r:'ok',k:r[2],...ganha(r[2])}}
+export function misturar(a,b){if(a==b?qtd(a)<2:(qtd(a)<1||qtd(b)<1))return{r:'falta'};if(S.falhas.includes(par(a,b))&&!receita(a,b))return{r:'repetida'};gasta(a);gasta(b);const r=receita(a,b);if(!r){S.falhas.push(par(a,b));anota(`Misturamos ${D.nome(a).toLowerCase()} com ${D.nome(b).toLowerCase()}. Não deu em nada.`,'nada');return{r:'falhou'}}return{r:'ok',k:r[2],...ganha(r[2])}}
 // o valor em conhec é a ordem da descoberta: 1, 2, 3...
 const proxima=()=>Math.max(0,...Object.values(S.conhec))+1;
 // dicas no diário: a cada 10 minutos sem descobrir nada, um convite para testar. Nunca entrega a receita inteira
@@ -300,7 +300,8 @@ function passoPorto(b,dt){const o=b.o,m=dt/60;
 // ---------- passagem de época ----------
 export const passagemDe=()=>D.PASSAGENS[S.era]||null;
 // ---------- Era Medieval: roupa, Mercado e Posto de Engenharia ----------
-function eraNova(){S.vest??=[0,0];S.merc??={t:D.MERCADO.s,c:{},v:{},p:{}};if(!Object.keys(S.merc.p).length)renova()}
+const limpaFalhas=()=>{S.falhas=S.falhas.filter(f=>!D.receitas().some(r=>f==par(r[0],r[1])))};   // o que falhou numa era pode dar certo na seguinte
+function eraNova(){limpaFalhas();S.vest??=[0,0];S.merc??={t:D.MERCADO.s,c:{},v:{},p:{}};if(!Object.keys(S.merc.p).length)renova()}
 // quem não tem roupa pega 1 do estoque; no fim do inverno, a que já fez 2 invernos acaba
 function veste(){const q=Math.min(pop()-vestidos(),Math.floor(S.res.rroupa+1e-6));if(q>0){S.vest[0]+=q;S.res.rroupa=Math.max(0,S.res.rroupa-q)}}
 function gastaRoupa(){if(!S.vest)return;const v=S.vest[1];S.vest=[0,S.vest[0]];if(v)diz(v==1?'1 roupa ficou velha demais para outro inverno.':v+' roupas ficaram velhas demais para outro inverno.')}
