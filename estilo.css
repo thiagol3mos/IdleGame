@@ -180,3 +180,7 @@ kbd{font:700 12px/16px N,sans-serif;margin-left:8px;padding:1px 6px;border:2px s
 /* pausa e, embaixo, "Ver Nv.": mesma largura, uma coluna só */
 .ctl{grid-row:1/3;grid-column:3;display:grid;gap:5px;margin-left:8px;align-self:center;width:66px}.ctl .pau{grid-row:auto;grid-column:auto;width:100%;height:30px;margin:0}.vnv{width:100%;height:26px;padding:0;font-size:14px;line-height:16px;white-space:nowrap}.vnv.on{background:var(--ou);color:var(--so)}#topo.duas .ctl .pau{height:36px}#topo.duas .vnv{height:32px}
 @media(max-width:900px){.ctl{width:58px;margin-left:6px}#topo:not(.duas) .ctl .pau{width:100%;height:27px}#topo:not(.duas) .vnv{height:24px;font-size:13px}}
+/* destruir: mesma largura do Parar produção; apagado até a produção parar */
+.destr{display:block;width:100%;margin:10px 0;padding:10px 12px;font-weight:800;text-align:center;background:transparent;color:var(--tx);border:2px solid #a83a2e}.destr small{display:block;font-weight:600;font-size:13px;line-height:16px;margin-top:2px}.destr:disabled{opacity:.55}
+.certeza{margin:10px 0;padding:12px;border:2px solid #a83a2e;text-align:center}.certeza p{margin:6px 0 10px}.certeza div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.certeza button{padding:10px 8px;font-weight:800;text-align:center}
+.perde{display:block;font-size:14px;line-height:18px;margin:4px 0}
