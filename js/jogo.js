@@ -47,7 +47,7 @@ export const livre=()=>D.COMIDAS.reduce((a,r)=>a+(pode('vila',r)?S.res[r]*valor(
 export const comida=()=>D.COMIDAS.reduce((a,r)=>a+S.res[r]*valor(r),0);
 export const bebida=()=>S.res.agua+S.res.rsuco*D.SUCO_AGUA;
 export const frio=()=>S.est==3&&S.frio>0;
-// legado (prestígio): 1% por nível da construção mais alta de cada tipo, somado a cada legado e para sempre.
+// legado (prestígio): 0,5% por nível, somando todas as construções de cada tipo; soma a cada legado e vale para sempre.
 // memória das épocas: época já vencida anda mais rápido, 1 vez a mais por época até a mais avançada já alcançada
 // o que a estação muda, só com o que a vila já conhece: [ícone, nome, variação ou texto]
 export function efeitosEstacao(){const e=S.est,pr=[],co=[],p=pop(),v=r=>S.visto[r]||['agua','frutas','madeira'].includes(r);
@@ -63,7 +63,7 @@ export const bonusMao=k=>1+(S.legado.mao[k]||0)/100;
 export const corteEspera=(n=S.legado.n)=>Math.min(D.ESPERA_MAX,n*D.ESPERA_LEG);
 export const tempoPassagem=()=>D.PASSAGEM.s*(1-corteEspera())/memo();
 export const podeLegar=()=>!S.fim&&S.era>1;
-export function ganhoLegado(){const prof={},mao={};for(const b of obras())if(temVaga(b.d))prof[b.o.id]=Math.max(prof[b.o.id]||0,b.o.nv);for(const k in D.MAO)if(revelado(D.MAO[k].t))mao[k]=1;return{prof,mao}}
+export function ganhoLegado(){const prof={},mao={};for(const b of obras())if(temVaga(b.d))prof[b.o.id]=(prof[b.o.id]||0)+b.o.nv*D.LEGADO;for(const k in D.MAO)if(revelado(D.MAO[k].t))mao[k]=D.LEGADO;return{prof,mao}}
 export function proximoLegado(){const g=ganhoLegado(),a=S.legado,mais=(x,y)=>{const r={...x};for(const k in y)r[k]=(r[k]||0)+y[k];return r};return{n:a.n+1,rec:Math.max(a.rec,S.era),prof:mais(a.prof,g.prof),mao:mais(a.mao,g.mao)}}
 // ---------- ferramentas de metal ----------
 // cada trabalhador pega 1 do estoque (o melhor primeiro), usa até gastar e volta à de pedra. Quem não tem trabalho não gasta

@@ -19,17 +19,25 @@ void main(){vec3 m=texture(mk,p/tm).rgb*liga;
  c.rgb*=1.+m.r*.05*sin(t*1.5-p.x*.011-p.y*.007)*raj;
  c.rgb*=1.+m.b*(.10+.16*sin(t*12.7)*sin(t*7.3+p.x*.05));
  o=c;}`;
-let gl=null,cvg,pr,tx,tk,U={},ok=false;
+let te,gl=null,cvg,pr,tx,tk,U={},ok=false;
 function ligar(){cvg=document.createElement('canvas');gl=cvg.getContext('webgl2',{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});if(!gl||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096){gl=null;return}
  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
  pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  for(const u of['cam','tam','mapa','mk','tm','t','liga'])U[u]=gl.getUniformLocation(pr,u);
- const te=i=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,i?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);return x};
+ te=i=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,i?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);return x};
  tx=te(0);tk=te(1);gl.uniform1i(U.mapa,0);gl.uniform1i(U.mk,1);cvg.addEventListener('webglcontextlost',()=>{gl=null;ok=false})}
 let tw=1,th=1;
-export function novoMapa(est){if(gl===null&&!cvg)try{ligar()}catch(e){console.warn(e);gl=null}if(!gl)return;tw=est.width;th=est.height;gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
- gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,est);gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,M.mascara());ok=true}
+// duas texturas de cada: a nova sobe para a placa de vídeo em quadros separados e só então toma o lugar da que aparece
+const LEVA=[];let vezT=0,sub=0;
+function poe(i,src,T,k){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,T[k]);const d=k+'d',n=src.width+'x'+src.height;if(T[d]==n)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,src);else{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);T[d]=n}}
+const mostraT=T=>{gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.a);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T.b)};
+// devolve true quando terminou de subir
+export function sobeMapa(est,mk){if(gl===null&&!cvg)try{ligar()}catch(e){console.warn(e);gl=null}if(!gl)return true;gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(!LEVA.length)LEVA.push({a:tx,b:tk},{a:te(0),b:te(1)});const T=LEVA[vezT^1];
+ if(sub==0)poe(0,est,T,'a');else if(sub==1)gl.generateMipmap((gl.activeTexture(gl.TEXTURE0),gl.bindTexture(gl.TEXTURE_2D,T.a),gl.TEXTURE_2D));else poe(1,mk,T,'b');
+ if(++sub<3){mostraT(LEVA[vezT]);return false}sub=0;vezT^=1;mostraT(T);tw=est.width;th=est.height;ok=true;return true}
+export function novoMapa(est){sub=0;while(!sobeMapa(est,M.mascara()));}
+export const recomecaSubida=()=>{sub=0};
 // devolve a tela pronta do pedaço visível, ou null se a placa de vídeo não ajuda
 export function chao(w,h,cx,cy,z,t){if(!gl||!ok)return null;if(cvg.width!=w||cvg.height!=h){cvg.width=w;cvg.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(U.cam,cx,cy,w/z,h/z);gl.uniform2f(U.tm,tw,th);gl.uniform1f(U.t,t%3600);gl.uniform1f(U.liga,RM.matches?0:1);gl.enable(gl.SCISSOR_TEST);
  const x0=Math.max(0,-cx*z),x1=Math.min(w,(tw-cx)*z),y0=Math.max(0,-cy*z),y1=Math.min(h,(th-cy)*z);if(x1<=x0||y1<=y0)return cvg;gl.scissor(x0|0,h-Math.ceil(y1),Math.ceil(x1-x0),Math.ceil(y1-y0));gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.SCISSOR_TEST);return cvg}

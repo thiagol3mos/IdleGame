@@ -2,7 +2,7 @@
 import * as D from './dados.js';import * as J from './jogo.js';import * as N from './anima.js';import * as W from './nuvem.js';
 import * as M from './mapa.js';
 import {K,viz,CEN,lado} from './motor.js';import {POS,N as NI,LIN} from './icones.js';import {globoFaz} from './globo.js';
-export const VERSAO='v27';
+export const VERSAO='v28';
 const $=s=>document.querySelector(s),cv=$('#mapa'),g=cv.getContext('2d'),CHAVE='idlegame.save.v1';
 let cam={x:0,y:0,z:.8},sel=null,modo=null,jan=null,est=null,vel=1,ab='mix',A=null,B=null,rec=null,msg=null,folha='dia',hx=null,visto1=null,DPR=1,pronto=false;
 const f=(n,c=0)=>{const v=Math.abs(n)<.05?0:n;return v.toLocaleString('pt-BR',{maximumFractionDigits:c})},sinal=n=>n>.04?'+'+f(n,1):n<-.04?'−'+f(-n,1):'0',cor=n=>n>.04?'pos':n<-.04?'neg':'';
@@ -106,14 +106,15 @@ function lateral(){const S=J.S,l=J.livres();let h=`<div class="fl"><b>Vila</b>${
  troca($('#lado'),h)}
 // ---------- legado ----------
 const nomeP=k=>D.nomeTipo(k),ordP=o=>Object.keys(D.OBRAS).filter(k=>o[k]);
-function acumulado(){const L=J.S.legado;if(!L.n)return'<p>Ainda não há legado. Ele deixa bônus que valem para todas as próximas vilas.</p>';const li=[...Object.keys(D.MAO).filter(k=>L.mao[k]).map(k=>[D.MAO[k].n+' à mão',L.mao[k]]),...ordP(L.prof).map(k=>[nomeP(k),L.prof[k]])];return`<p>${L.n==1?'1 legado deixado':L.n+' legados deixados'}. ${J.memo()>1?`A ${D.EPOCAS[J.S.era]} anda ${J.memo()}x mais rápido. `:''}Espera entre eras: −${Math.round(J.corteEspera()*100)}%.</p><div class="lgs">${li.map(([n,v])=>`<span>${n}<b>+${v}%</b></span>`).join('')}</div>`}
+const pc=v=>String(+v.toFixed(2)).replace('.',',');
+function acumulado(){const L=J.S.legado;if(!L.n)return'<p>Ainda não há legado. Ele deixa bônus que valem para todas as próximas vilas.</p>';const li=[...Object.keys(D.MAO).filter(k=>L.mao[k]).map(k=>[D.MAO[k].n+' à mão',L.mao[k]]),...ordP(L.prof).map(k=>[nomeP(k),L.prof[k]])];return`<p>${L.n==1?'1 legado deixado':L.n+' legados deixados'}. ${J.memo()>1?`A ${D.EPOCAS[J.S.era]} anda ${J.memo()}x mais rápido. `:''}Espera entre eras: −${Math.round(J.corteEspera()*100)}%.</p><div class="lgs">${li.map(([n,v])=>`<span>${n}<b>+${pc(v)}%</b></span>`).join('')}</div>`}
 function legadoH(){const S=J.S,L=S.legado,P=J.proximoLegado(),g=J.ganhoLegado();
  if(!J.podeLegar())return`<div class="j p">${cab('Legado')}<div class="jc"><p>Abre quando a vila chegar à Era Medieval.</p></div></div>`;
  if(modo=='legar')return`<div class="j p"><div class="jh"><h2>Tem certeza?</h2></div><div class="jc"><p>A vila de ${J.pop()} pessoas termina aqui, e outra começa num mapa novo. Não dá para desfazer.</p><div class="ac">${bot('legar','','Sim, deixar o legado','per')}${bot('sem-modo','','Voltar')}</div></div></div>`;
- const lin=(n,v,t)=>`<div class="lgl"><span>${n}</span><b>+${v}%</b><em>${t==v?'':'total +'+t+'%'}</em></div>`,ep=[];for(let e=1;e<P.rec;e++)ep.push(`<div class="lgl"><span>${D.EPOCAS[e]}</span><b>${1+P.rec-e}x</b><em>${L.rec>e&&1+L.rec-e==1+P.rec-e?'já tinha':'mais rápida'}</em></div>`);
+ const lin=(n,v,t)=>`<div class="lgl"><span>${n}</span><b>+${pc(v)}%</b><em>${t==v?'':'total +'+pc(t)+'%'}</em></div>`,ep=[];for(let e=1;e<P.rec;e++)ep.push(`<div class="lgl"><span>${D.EPOCAS[e]}</span><b>${1+P.rec-e}x</b><em>${L.rec>e&&1+L.rec-e==1+P.rec-e?'já tinha':'mais rápida'}</em></div>`);
  return`<div class="j p leg"><div class="jh"><h2>Deixar Legado</h2></div><div class="jc"><p>A sua vila passa adiante o que aprendeu. Tudo recomeça na Antiguidade, em outro mapa, mas as próximas gerações começam melhores.</p>
  <h3>Memória das eras</h3>${ep.join('')}<p class="sub">Produção, obras, exploração, nascimentos e espera. O consumo e as estações não mudam.</p>
- <h3>Trabalho mais rápido</h3>${Object.keys(D.MAO).filter(k=>g.mao[k]).map(k=>lin(D.MAO[k].n+' à mão',1,P.mao[k])).join('')}${ordP(g.prof).map(k=>lin(nomeP(k)+` <small>nível ${g.prof[k]}</small>`,g.prof[k],P.prof[k])).join('')}<p class="sub">1% por nível, contando só a construção mais alta de cada tipo. A coleta à mão vale 1%.</p>
+ <h3>Trabalho mais rápido</h3>${Object.keys(D.MAO).filter(k=>g.mao[k]).map(k=>lin(D.MAO[k].n+' à mão',g.mao[k],P.mao[k])).join('')}${ordP(g.prof).map(k=>lin(nomeP(k)+` <small>${(n=>n==1?'1 nível':n+' níveis')(g.prof[k]/D.LEGADO)}</small>`,g.prof[k],P.prof[k])).join('')}<p class="sub">0,5% por nível, somando todas as construções de cada tipo. Cada coleta à mão vale 0,5%.</p>
  <h3>Espera entre eras</h3><div class="lgl"><span>Tempo de espera</span><b>−${Math.round(J.corteEspera(P.n)*100)}%</b><em></em></div>
  <h3>O que fica e o que se perde</h3><p><b class="pos">Fica para sempre:</b> as receitas descobertas e todos os bônus.</p><p><b class="neg">Recomeça:</b> pessoas, construções, estoques, itens misturados, mapa e diário.</p></div>
  <div class="lgb">${bot('pre-legar','','Aceitar','verm')}${bot('fechar','','Cancelar')}</div></div>`}
@@ -187,7 +188,7 @@ const hora=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-d
 function nuvemH(){const e=W.est;return`<h3>Nuvem</h3>`+(e.codigo?`<p>No outro aparelho, abra Menu, toque em Usar código e digite:</p><div class="cod">${e.codigo}</div><p class="sub">Só precisa fazer isso uma vez.</p><div class="fila">${bot('cod-pronto','','Pronto','pri')}</div>`:`<p>${msgN||(e.situacao=='ok'?`Salvo na nuvem às ${hora(e.quando)}.`:e.situacao=='fora'?'Sem conexão com a nuvem. A partida está salva neste aparelho.':'A partida sobe para a nuvem depois da primeira mistura.')}</p><div class="fila">${bot('cod-gerar','','Ligar outro aparelho')}${bot('abrir','codigo','Usar código')}${W.temAnterior()?bot('anterior','',modo=='anterior'?'Trocar mesmo? Clique de novo':'Voltar à partida anterior'):''}</div>`)}
 function entra(s){eraV=0;brilho=0;J.usar(s,M.aplicarCanal);est=null;sel=null;jan=null;modo=null;A=B=rec=msg=null;centro();ult=performance.now();const q=(Date.now()-s.quando)/1000;if(q>10)volta(q);salvar();tudo()}
 // os desenhos dos níveis 3 e 4 baixam depois que o jogo abre; se a vila já tem algum, o jogo espera por eles
-const pegaMetal=()=>M.metal().then(()=>{est=null}).catch(()=>{}),usaMetal=s=>Object.values(s.hex).some(h=>h.ob&&(h.ob.nv>2||SO_METAL.includes(h.ob.id)));
+const pegaMetal=()=>M.metal().then(()=>{sujo=true}).catch(()=>{}),usaMetal=s=>Object.values(s.hex).some(h=>h.ob&&(h.ob.nv>2||SO_METAL.includes(h.ob.id)));
 async function sobe(){subiu=performance.now();await W.subir(JSON.parse(JSON.stringify(J.paraSalvar())))}
 function dica(){const S=J.S;let t='';if(modo&&D.OBRAS[modo])t=`Escolha onde construir: ${D.nomeTipo(modo).toLowerCase()} ${bot('sem-modo','','Desistir')}`;
  else if(S.apelou&&J.comida()>.01)t='Acabou a comida liberada. A vila está comendo o que você proibiu.';
@@ -220,12 +221,22 @@ function pintaBrilho(){if(!brilho)return;const t=performance.now()-brilho;if(t>D
  g.translate(x,y);g.scale(1,.66);const R=(90+420*u)*z+60,a=(v?Math.max(0,1-v/1.4):u)*.9,q=g.createRadialGradient(0,0,0,0,0,R);q.addColorStop(0,`rgb(255 222 130/${a})`);q.addColorStop(.5,`rgb(255 200 90/${a*.45})`);q.addColorStop(1,'rgb(255 196 80/0)');g.fillStyle=q;g.fillRect(-R,-R,2*R,2*R);
  if(v){const r0=v*L*.75,f=Math.max(0,.8-v*.45);g.lineWidth=70;g.strokeStyle=`rgb(255 210 110/${f*.35})`;g.beginPath();g.arc(0,0,r0,0,7);g.stroke();g.lineWidth=18;g.strokeStyle=`rgb(255 236 180/${f*.7})`;g.beginPath();g.arc(0,0,r0,0,7);g.stroke()}g.restore();
  if(v){const o=Math.min(1,v*4,Math.max(0,(DURA_B-t)/500));g.save();g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=o;g.textAlign='center';g.textBaseline='middle';const T=D.EPOCAS[J.S.era],s=Math.min(46,w/11);g.font=`800 ${s}px N,sans-serif`;const lw=g.measureText(T).width+s*1.4,yy=Math.max(150,h*.26);g.fillStyle='#e0a43c';g.fillRect(w/2-lw/2-4,yy-s*.95-4,lw+8,s*1.9+8);g.fillStyle='#241b14';g.fillRect(w/2-lw/2,yy-s*.95,lw,s*1.9);g.fillStyle='#ffd27a';g.fillText(T,w/2,yy+s*.06);g.restore()}}
+// o mapa é montado aos poucos: começa antes de a câmera chegar na beira do pedaço pronto, e o desenho de antes fica até o novo terminar
+let sujo=false,ax=0,ay=0,tFundo=0;
+const cobre=(o,vw,vh,f=0)=>cam.x>=o.x+f&&cam.y>=o.y+f&&cam.x+vw/cam.z<=o.x+M.EW-f&&cam.y+vh/cam.z<=o.y+M.EH-f;
+function montaMapa(nk,vw,vh){const S=J.S,[X,Y]=meio(),dx=X-ax,dy=Y-ay;ax=X;ay=Y;if(J.limpaMudou())sujo=true;
+ if(!est){sujo=false;est=M.redesenhar(J.mapa,S.hex,nk,X,Y);N.novoMapa(est);neveV=nk;return}
+ const fx=(M.EW-vw/cam.z)/2,fy=(M.EH-vh/cam.z)/2,fora=!cobre(M.org,vw,vh),perto=fora||!cobre(M.org,vw,vh,Math.min(fx,fy)*.5),m=M.montando();
+ // a câmera foi para outro lugar enquanto montava: recomeça de lá
+ const perdeu=m&&(X<m.x||Y<m.y||X>m.x+M.EW||Y>m.y+M.EH);
+ if(perdeu||!m&&(sujo||perto||nk!=M.neveMontada())){sujo=false;N.recomecaSubida();const a=Math.max(-1,Math.min(1,dx/12)),b=Math.max(-1,Math.min(1,dy/12));if(perto||perdeu)M.pede(J.mapa,S.hex,nk,X+a*fx*.3,Y+b*fy*.3);else M.pede(J.mapa,S.hex,nk)}
+ if(M.montando()){const T=M.avanca(Math.min(40,Math.max(fora?12:7,DTV*(fora?700:420))));if(T&&N.sobeMapa(T.est,T.mkc)){est=M.troca();neveV=M.neveAtual()}}else if(performance.now()>tFundo&&!M.miniatura(J.mapa,S.hex,3).falta)tFundo=performance.now()+3000}
 function desenhar(){const S=J.S;trocaEpoca(S);const nk=neveAgora(S),nv=nivel();if(document.body.dataset.nivel!=nv){document.body.dataset.nivel=nv;for(const b of document.querySelectorAll('#niveis button'))b.classList.toggle('on',b.dataset.v==nv)}
- const[vw,vh]=tamV();if(nv!='vila'){if(nk!=neveV){neveV=nk;M.neve(nk)}if(J.mudouMapa())est=null;if(nv=='mundo'){G.desenha(g,cv.width,cv.height,DPR,J,DTV);return}return regiao()}
- const fora=cam.x<M.org.x||cam.y<M.org.y||cam.x+vw/cam.z>M.org.x+M.EW||cam.y+vh/cam.z>M.org.y+M.EH;
- if(J.limpaMudou()||!est||nk!=neveV||fora){neveV=nk;const[X,Y]=meio();est=M.redesenhar(J.mapa,S.hex,nk,fora||!est?X:null,Y);N.novoMapa(est)}g.setTransform(1,0,0,1,0,0);g.fillStyle='#1b3035';g.fillRect(0,0,cv.width,cv.height);const z=cam.z*DPR;g.setTransform(z,0,0,z,-cam.x*z,-cam.y*z);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ const[vw,vh]=tamV();if(nv!='vila'){if(nk!=neveV){neveV=nk;M.neve(nk)}if(nv=='mundo'){G.desenha(g,cv.width,cv.height,DPR,J,DTV);return}return regiao()}
+ montaMapa(nk,vw,vh);g.setTransform(1,0,0,1,0,0);g.fillStyle='#1b3035';g.fillRect(0,0,cv.width,cv.height);const z=cam.z*DPR;g.setTransform(z,0,0,z,-cam.x*z,-cam.y*z);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  const C=M.celas().filter(c=>{const[X,Y]=M.pos(c);return X>cam.x-200&&X<cam.x+vw/cam.z+200&&Y>cam.y-200&&Y<cam.y+vh/cam.z+260}),alvoOk=k=>modo&&D.OBRAS[modo]&&J.podeConstruir(k).some(p=>p.id==modo&&p.ok);
  for(const c of C){const k=K(c.x,c.z);if(S.hex[k].rev||!viz(c.x,c.z).some(p=>S.hex[K(...p)]?.rev))continue;const [X,Y]=M.pos(c);poli(X,Y,.985);g.fillStyle='#274450';g.fill();g.strokeStyle='#3d6070';g.lineWidth=3;g.stroke()}
+ if(!cobre(M.org,vw,vh)){const m=M.reserva(J.mapa);if(m)g.drawImage(m,M.MX0,M.MY0,m.width/M.ME,m.height/M.ME)}
  const chao=N.chao(cv.width,cv.height,cam.x-M.org.x,cam.y-M.org.y,z,N.agora());if(chao){g.setTransform(1,0,0,1,0,0);g.drawImage(chao,0,0);g.setTransform(z,0,0,z,-cam.x*z,-cam.y*z)}else g.drawImage(est,M.org.x,M.org.y);
  for(const c of C){const k=K(c.x,c.z),h=S.hex[k],[X,Y]=M.pos(c);if(alvoOk(k)){poli(X,Y,.95);g.fillStyle='rgb(224 164 60/.28)';g.fill();g.strokeStyle='#e0a43c';g.lineWidth=5;g.stroke()}if(k==sel){poli(X,Y,.96);g.strokeStyle='#f1e8d3';g.lineWidth=5;g.stroke()}}
  const lab=N.vivos(g,J,DTV,vel);
@@ -295,14 +306,21 @@ document.addEventListener('keydown',e=>{if(e.code!='Space'||jan||J.S.fim||W.est.
 document.addEventListener('keydown',e=>{if(e.key=='Escape'){jan=null;modo=null;sel=null;tudo()}});
 // três distâncias no mesmo zoom: vila (desenho inteiro), região (miniatura com ícones) e mundo (globo)
 const tamV=()=>[cv.width/DPR,cv.height/DPR];
-// os ícones da região entram 2 passos de rodinha depois de onde entravam (0,89 por passo)
-const zVila=()=>{const[w,h]=tamV();return Math.max(.3,w/3596,h/2672)*.89**2},zMundo=()=>{const[w,h]=tamV();return Math.min(.1,Math.max(w/(58*M.CW),h/(58*M.RH))*1.15)};
+// os ícones da região entram 3 passos de rodinha depois de onde entravam (0,89 por passo)
+const zVila=()=>{const[w,h]=tamV();return Math.max(.3,w/3596,h/2672)*.89**3},zMundo=()=>{const[w,h]=tamV();return Math.min(.1,Math.max(w/(58*M.CW),h/(58*M.RH))*1.15)};
 export const nivel=()=>globo?'mundo':cam.z<zVila()?'regiao':'vila';
 function meio(){const[w,h]=tamV();return[cam.x+w/2/cam.z,cam.y+h/2/cam.z]}
 function mira(X,Y,z){alvoZ=sobeAte=null;const[w,h]=tamV();cam.z=z;cam.x=X-w/2/z;cam.y=Y-h/2/z;prende()}
 // zoom fluido: cada comando muda o alvo e, a cada quadro, a câmera anda até ele, presa no ponto debaixo do mouse
 let alvoZ=null,sobeAte=null;const para=(q,x,y)=>{if(globo||RM.matches){alvoZ=null;zoom(q,x,y);return}const z=Math.min(1.8,(alvoZ?.z||cam.z)*q);alvoZ={z,x,y}};
-function anda(dt){if(sobeAte!=null){const d=sobeAte-cam.y;if(Math.abs(d)*cam.z<1||RM.matches){cam.y=sobeAte;sobeAte=null}else cam.y+=d*(1-Math.exp(-dt/.085))}if(!alvoZ)return;if(globo){alvoZ=null;return}const f=Math.log(alvoZ.z/cam.z);if(Math.abs(f)<.0015){const a=alvoZ;alvoZ=null;zoom(a.z/cam.z,a.x,a.y)}else zoom(Math.exp(f*(1-Math.exp(-dt/.085))),alvoZ.x,alvoZ.y);if(globo)alvoZ=null;else prende()}
+// WASD: anda com o mapa enquanto a tecla está apertada, na mesma velocidade de tela em qualquer zoom
+const TEC=new Set(),VTEC=800;let vtx=0,vty=0;
+const digita=e=>/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+document.addEventListener('keydown',e=>{if(!/^Key[WASD]$/.test(e.code)||e.ctrlKey||e.metaKey||e.altKey||digita(e)||jan||$('#janela').innerHTML)return;TEC.add(e.code)});
+document.addEventListener('keyup',e=>TEC.delete(e.code));addEventListener('blur',()=>TEC.clear());document.addEventListener('visibilitychange',()=>TEC.clear());
+function teclas(dt){if(jan||$('#janela').innerHTML)TEC.clear();const x=TEC.has('KeyD')-TEC.has('KeyA'),y=TEC.has('KeyS')-TEC.has('KeyW'),n=Math.hypot(x,y)||1,q=RM.matches?1:1-Math.exp(-dt/.06);vtx+=(x/n*VTEC-vtx)*q;vty+=(y/n*VTEC-vty)*q;if(!x&&!y&&Math.hypot(vtx,vty)<4){vtx=vty=0;return}
+ etq=null;if(globo){G.gira(-vtx*dt,-vty*dt);return}sobeAte=null;cam.x+=vtx*dt/cam.z;cam.y+=vty*dt/cam.z;prende()}
+function anda(dt){teclas(dt);if(sobeAte!=null){const d=sobeAte-cam.y;if(Math.abs(d)*cam.z<1||RM.matches){cam.y=sobeAte;sobeAte=null}else cam.y+=d*(1-Math.exp(-dt/.085))}if(!alvoZ)return;if(globo){alvoZ=null;return}const f=Math.log(alvoZ.z/cam.z);if(Math.abs(f)<.0015){const a=alvoZ;alvoZ=null;zoom(a.z/cam.z,a.x,a.y)}else zoom(Math.exp(f*(1-Math.exp(-dt/.085))),alvoZ.x,alvoZ.y);if(globo)alvoZ=null;else prende()}
 function zoom(q,x,y){if(globo){if(q>1){const[X,Y]=G.frente();globo=false;mira(X,Y,zMundo()*1.12)}return}const z=Math.min(1.8,cam.z*q);if(z<zMundo()){entraMundo();return}cam.x+=x/cam.z-x/z;cam.y+=y/cam.z-y/z;cam.z=z}
 function entraMundo(){const[X,Y]=meio();globo=true;sel=null;modo=null;G.aponta(X,Y);tudo()}
 function vaiPara(n){const casa=M.pos(J.mapa[K(...CEN)]);let[X,Y]=globo?G.frente():meio();if(n=='mundo'){if(!globo)entraMundo();return}const era=nivel();globo=false;if(era=='mundo'&&n=='vila')[X,Y]=casa;const z=n=='vila'?Math.max(zVila()*1.02,Math.min(.8,tamV()[0]/1100)):Math.max(zMundo()*1.2,Math.min(zVila()*.72,tamV()[0]/(16*M.CW)));if(era=='mundo')mira(X,Y,z);else para(z/cam.z,tamV()[0]/2,tamV()[1]/2);tudo()}
@@ -336,7 +354,10 @@ addEventListener('resize',()=>{tam();prende()});document.addEventListener('visib
  let s=null;try{s=JSON.parse(localStorage.getItem(CHAVE))}catch(e){}
  if(!s||s.v!=1)s=null;s=await W.abrir(s);
  if(s&&s.v==1){if(usaMetal(s))await pegaMetal();J.usar(s,M.aplicarCanal);pronto=true;const q=(Date.now()-s.quando)/1000;if(q>10)volta(q)}else{J.nova((Math.random()*2**31)|0);pronto=true}
- tam();centro();tudo();$('#carga').remove();ult=performance.now();requestAnimationFrame(laco);setTimeout(()=>{pegaMetal();M.nevar().catch(()=>{})},1500)})();
+ M.abreOficinas();tam();centro();
+ // o primeiro pedaço do mapa fica pronto ainda na tela de carregar
+ {const[X,Y]=meio(),t0=performance.now();neveV=neveAgora(J.S);J.limpaMudou();M.pede(J.mapa,J.S.hex,neveV,X,Y);while(!M.avanca(30)&&performance.now()-t0<20000)await new Promise(r=>setTimeout(r,4));if(M.montando()?.pronto){est=M.troca();N.novoMapa(est)}}
+ tudo();$('#carga').remove();ult=performance.now();requestAnimationFrame(laco);setTimeout(()=>{pegaMetal();M.nevar().catch(()=>{})},1500)})();
 // versão nova: baixa sozinha enquanto se joga e, quando fica pronta, avisa com um botão. Procura ao abrir, ao voltar para a aba e a cada 30 min
 if('serviceWorker'in navigator&&location.protocol=='https:')addEventListener('load',async()=>{const sw=navigator.serviceWorker,tinha=!!sw.controller;sw.addEventListener('controllerchange',()=>{if(tinha)$('#nova').hidden=false});
  try{const r=await sw.register('sw.js',{updateViaCache:'none'});let u=Date.now();r.update().catch(()=>{});const ve=()=>{if(!document.hidden&&Date.now()-u>60000){u=Date.now();r.update().catch(()=>{})}};document.addEventListener('visibilitychange',ve);setInterval(()=>{if(Date.now()-u>1800000)ve()},60000)}catch(e){}});

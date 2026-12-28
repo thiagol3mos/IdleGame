@@ -138,6 +138,7 @@ export const SAFRA={s:300,est:[1,.75,1.5,0],planta:.2,colhe:.8,canal:1.25};
 export const SOBE=2;                                 // cada nível custa 2 vezes o anterior
 export const AFUNDA=60;                              // segundos até o naufrágio esvaziado sumir
 export const EPOCAS=['','Antiguidade','Era Medieval','Era Industrial','Era Moderna','Era Espacial'];
+export const LEGADO=.5;                              // bônus do legado, em %: por nível de cada construção com trabalhador e por coleta à mão
 export const ESPERA_LEG=.02,ESPERA_MAX=.5;             // cada legado corta 2% da espera entre épocas, até 50%
 export const VIAGEM={porCirculo:1};                 // Hex N custa N de comida e N de água, sem reserva para quem fica
 export const DICA=600;                                // segundos de jogo sem novidade até o diário dar uma dica
