@@ -1,6 +1,7 @@
 // Animações do mapa: vento, água e fogo na placa de vídeo; gente e bichos por cima.
 import * as M from './mapa.js';
 import {K,CEN,viz} from './motor.js';
+import {POS} from './icones.js';
 const RM=matchMedia('(prefers-reduced-motion:reduce)');
 const VS=`#version 300 es
 in vec2 a;uniform vec4 cam;uniform vec2 tam;out vec2 p;void main(){p=cam.xy+(a*.5+.5)*vec2(1.,1.)*cam.zw;gl_Position=vec4(a.x,-a.y,0,1);}`;
@@ -46,7 +47,7 @@ const r1=n=>{const v=Math.sin(n*12.9898+4.1)*43758.5453;return Math.abs(v)%1};
 const T=()=>RM.matches?0:tempo;let tempo=0;
 function quadro(g,img,W,H,l,c,x,y,e=1,vira=false){g.save();g.translate(x,y);if(vira)g.scale(-1,1);g.drawImage(M.img(img),c*W,l*H,W,H,-W/2*e,-(H-1)*e,W*e,H*e);g.restore()}
 function sombra(g,x,y,a,b=a*.36){g.fillStyle='rgb(28 38 16/.30)';g.beginPath();g.ellipse(x,y-1,a,b,0,0,7);g.fill()}
-export const CERVOS={caca1:[[-39,3],[39,22],[-43,53]],caca2:[[-45,31],[41,23]],caca3:[[-45,0],[-44,41],[39,32]],oA3:[[13,-66]],oA32:[[-62,-52]]};
+export const CERVOS={caca1:[[-39,3],[39,22],[-43,53]],caca2:[[-45,31],[41,23]],caca3:[[-45,0],[-44,41],[39,32]],oA3:[[13,-66]],oA32:[[-62,-52]],md:[[96,64]]};
 function cervo(g,x,y,n){const t=T()/1+r1(n)*20,c=9+r1(n+1)*6,f=t%c,q=f<c*.3?0:f<c*.3+.25?1:f<c*.72?((f*1.6|0)%5==4?1:2):f<c*.72+.25?1:f>c*.93&&f<c*.97?3:0;sombra(g,x,y,23);quadro(g,'bichos',84,72,2,q,x,y,.86,r1(n+2)<.5)}
 const PAR=[[[0,0]],[[-26,-6],[24,8]],[[-36,-8],[30,-14],[2,14]],[[-38,-16],[30,-20],[-22,14],[36,12]]];
 function alcateia(g,X,Y,q,n,bravo){PAR[Math.min(4,q)-1].map((p,i)=>[p,i]).sort((a,b)=>a[0][1]-b[0][1]).forEach(([p,i])=>{const s=n+i*7.3,t=T()+r1(s)*30,c=11+r1(s+1)*5,f=t%c;let x=X+p[0],y=Y+34+p[1],l=1,q=0,vira=(r1(s+2)<.5);const par=Math.floor(t/c)%2;
@@ -72,8 +73,8 @@ let erroA='';                                        // um desenho com defeito �
 export function vivos(g,J,dt,vel,etiqueta){tempo+=Math.max(0,dt);inverno=J.S.est==3;J_EST=J.S.est;AFU=J.S.afunda;ritmo=dt*Math.min(3,vel)*J.fator()*(J.S.est==3?.9:1);const S=J.S,A=[],b=S.bat;
  for(const c of M.celas()){const k=K(c.x,c.z),h=S.hex[k];if(!h?.rev)continue;const[X,Y]=M.pos(c);
   if(h.lobos){const q=Math.ceil(h.lobos/3),br=b.alvo==k&&b.est=='lobos'&&G[0]?(G[0].x<X?-1:1):0;A.push([Y+34,()=>alcateia(g,X,Y,q,c.x*17+c.z*5,br)])}
-  if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?h.ob.nv>1?'oA32':'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
-  trabalhadores(A,c,h,X,Y);if(h.ob?.id=='moinho')moinho(A,c,h,X,Y);if(h.ob?.id=='porto')porto(A,J,k,c,h,X,Y,dt*Math.min(4,vel));if(c.t=='~'&&h.mar)noMar(A,c,h,X,Y);
+  if(c.t=='C'&&(!h.ob||h.ob.id=='caca'))(CERVOS[h.ob?M.nomeDe(c,h).startsWith('md_')?'md':h.ob.nv>1?'oA32':'oA3':'caca'+c.v]||[]).forEach((p,i)=>A.push([Y+p[1],()=>cervo(g,X+p[0],Y+p[1],c.x*31+c.z*7+i*3)]))
+  trabalhadores(A,c,h,X,Y);if(h.ob?.id=='armazem')carregadores(A,J,c,h,X,Y);if(h.ob?.id=='moinho')moinho(A,c,h,X,Y);if(h.ob?.id=='porto')porto(A,J,k,c,h,X,Y,dt*Math.min(4,vel));if(c.t=='~'&&h.mar)noMar(A,c,h,X,Y);
   for(const f of M.fogos(c,h))A.push([Y+f[1],()=>fogo(g,X+f[0],Y+f[1],f[2],c.x*3+c.z)])}
  coletores(A,J);
  for(const q of gente(J,dt,vel))A.push([q.y,()=>{sombra(g,q.x,q.y,12);const an=q.an>0&&!RM.matches;quadro(g,['andar','andarm','andara'][q.m||0],72,q.m?76:66,q.l,an?(q.d/10.5+q.i*1.3|0)%4:1,q.x,q.y,.86,q.v)}]);
@@ -84,8 +85,15 @@ const GESTO={corta:[[0,9],[.5,.1,.36,.26]],colhe:[[1,10],[.7,.45,.6,.5]],pesca:[
 // lugar de até 4 pessoas em cada imagem: [x, y dos pés, -1 = virado para a esquerda, gesto diferente]
 // construções dos Metais: as que mantêm o terreno usam os lugares do nível 2 da Pedra
 const IGUAL={coleta:'oA22',pesca:'oB12',pedreira:'oB22',argila:'obarreiro2',pantano:'opantano2',caca:'oA32',curandeiro:'curandeiro2',padaria:'pad2',adega:'ade2',churrasqueira:'chu2',poco:'poco2',moinho:'mv2'};
-const lugares=n=>{if(!n.startsWith('mt_'))return POSTO[n];const b=n.slice(3).replace(/2$/,'');return POSTO[n]||POSTO['mt_'+b]||POSTO[IGUAL[b]]};
-const POSTO={linho1:['colhe',[[-66,62,1],[34,72,-1],[96,46,-1,'fibra'],[-112,24,1]]],linho2:['colhe',[[58,14,-1,'fibra'],[104,20,-1],[-34,66,1],[64,56,-1]]],mt_linhal:['colhe',[[-34,24,1],[46,22,-1],[-74,66,1],[76,68,-1,'fibra']]],mt_fundicao:['funde',[[-18,20,1],[72,22,-1,'fole'],[-92,70,1,'leva',-40,88],[112,50,-1,'lenha',44,90]]],mt_fundicao2:['funde',[[-18,20,1],[8,62,1,'fole'],[-92,70,1,'leva',-40,88],[112,50,-1,'lenha',44,90]]],mt_ferreiro:['martela',[[-22,72,1],[52,52,-1],[-98,38,1],[20,20,-1,'fole']]],mt_mina:['mineira',[[-62,50,-1],[-12,58,1],[-34,86,1],[92,66,-1]]],mt_caverna:['mineira',[[-74,60,1],[20,66,-1],[-20,90,1],[100,68,-1]]],
+const lugares=n=>{if(!/^m[td]_/.test(n))return POSTO[n];const b=n.slice(3).replace(/2$/,'');return POSTO[n]||POSTO[n.slice(0,3)+b]||POSTO['mt_'+b]||POSTO[IGUAL[b]]};
+const POSTO={md_coleta:['colhe',[[88,16,1],[-66,20,-1],[40,66,1],[-6,40,-1]]],md_coleta2:['colhe',[[88,16,1],[-72,18,-1],[40,68,1],[-8,54,-1]]],md_pedreira:['quebra',[[-20,36,-1],[16,50,1],[-78,82,1],[62,88,-1]]],md_argila:['cava',[[-14,46,1],[44,34,-1],[-84,64,1],[70,82,-1]]],md_pantano:['junta',[[-114,58,1],[104,60,-1],[36,22,1],[66,40,-1]]],md_caca:['lanca',[[42,42,1],[62,64,1],[-20,60,-1],[14,86,1]]],md_curandeiro:['cura',[[28,62,1],[92,56,-1,'junta'],[-104,62,1,'junta'],[62,84,-1,'junta']]],
+ md_padaria:['assa',[[14,50,1],[98,48,-1],[-60,64,1,'leva',20,80],[-84,42,1,'mexe']]],md_padaria2:['assa',[[16,46,1],[106,60,-1],[-70,78,1,'leva',-26,92],[-30,60,1,'mexe']]],md_adega:['mexe',[[2,72,-1],[-60,74,1],[60,60,1,'agua'],[98,50,-1,'leva',40,84]]],md_churrasqueira:['gira',[[18,52,-1],[54,36,-1,'abana'],[80,76,-1,'bandeja',10,90],[-118,56,1,'lenha',-70,82]]],md_poco:['agua',[[-58,28,1],[-16,66,1],[-74,72,1,'leva',-10,98],[112,16,-1]]],
+ md_fundicao:['funde',[[16,40,-1],[92,36,-1,'fole'],[-96,66,1,'leva',-30,90],[116,56,-1,'lenha',50,88]]],md_fundicao2:['funde',[[16,36,-1],[92,32,-1,'fole'],[70,82,-1,'leva',20,100],[120,54,-1,'lenha',90,72]]],md_ferreiro:['martela',[[-16,46,-1],[-94,50,1],[44,82,-1],[2,20,-1,'fole']]],md_ferreiro2:['martela',[[2,76,-1],[-62,76,1],[84,76,-1],[22,26,-1,'fole']]],
+ md_mina:['mineira',[[-20,40,-1],[-40,74,1],[4,88,1],[88,70,-1]]],md_mina2:['mineira',[[-30,36,1],[-60,72,1],[60,82,-1],[98,64,-1]]],md_caverna:['mineira',[[-4,36,-1],[-46,78,1],[62,84,-1],[104,64,-1]]],md_serraria:['corta',[[-24,86,1],[22,72,1],[-66,42,1],[104,62,-1,'lenha',40,92]]],md_curral:['feno',[[-30,12,1],[86,32,-1],[-10,54,1],[50,68,-1,'agua']]],md_fazenda:['semeia',[[-30,26,1],[44,24,-1],[-74,66,1,'enxada'],[66,76,-1]]],md_fazenda2:['semeia',[[-30,26,1],[44,42,-1],[-74,66,1,'enxada'],[56,80,-1]]],
+ md_vidraria:['assa',[[24,38,1],[66,54,-1,'mexe'],[-34,66,1,'cava'],[86,72,-1,'leva',20,90]]],md_vidraria2:['assa',[[26,54,-1],[94,32,-1,'mexe'],[-34,66,1,'cava'],[70,80,-1,'leva',4,96]]],md_tecelagem:['fibra',[[20,54,1],[70,66,-1],[-40,72,1,'leva',10,92],[-88,56,1,'junta']]],md_olaria:['mexe',[[10,26,1],[40,36,-1,'assa'],[66,82,-1,'leva',10,98],[-90,64,1,'lenha',-40,92]]],md_olaria2:['mexe',[[-12,52,-1],[46,36,1,'assa'],[8,80,1],[-100,62,1,'lenha',-60,82]]],
+ md_engenharia:['martela',[[2,84,-1],[-62,84,1],[66,42,1,'serra'],[96,70,-1,'leva',44,92]]],md_engenharia2:['martela',[[20,82,-1],[-58,74,1],[96,68,-1,'quebra'],[-90,52,1,'leva',-62,84]]],md_alquimista:['mexe',[[36,76,1],[90,72,-1],[-10,66,1,'junta'],[-70,62,1,'leva',-10,92]]],md_alquimista2:['mexe',[[46,90,1],[96,68,-1],[-14,60,1,'junta'],[-80,64,1,'leva',-30,88]]],
+ md_areal:['cava',[[-44,46,-1],[-12,22,1],[14,76,-1],[100,60,-1,'leva',70,82]]],md_ouro:['mineira',[[6,32,-1],[-100,66,1,'junta'],[-62,84,1,'junta'],[90,68,-1,'leva',20,94]]],md_enxofre:['junta',[[-30,62,-1],[-88,52,1],[20,84,1],[104,56,-1]]],
+linho1:['colhe',[[-66,62,1],[34,72,-1],[96,46,-1,'fibra'],[-112,24,1]]],linho2:['colhe',[[58,14,-1,'fibra'],[104,20,-1],[-34,66,1],[64,56,-1]]],mt_linhal:['colhe',[[-34,24,1],[46,22,-1],[-74,66,1],[76,68,-1,'fibra']]],mt_fundicao:['funde',[[-18,20,1],[72,22,-1,'fole'],[-92,70,1,'leva',-40,88],[112,50,-1,'lenha',44,90]]],mt_fundicao2:['funde',[[-18,20,1],[8,62,1,'fole'],[-92,70,1,'leva',-40,88],[112,50,-1,'lenha',44,90]]],mt_ferreiro:['martela',[[-22,72,1],[52,52,-1],[-98,38,1],[20,20,-1,'fole']]],mt_mina:['mineira',[[-62,50,-1],[-12,58,1],[-34,86,1],[92,66,-1]]],mt_caverna:['mineira',[[-74,60,1],[20,66,-1],[-20,90,1],[100,68,-1]]],
  mt_serraria:['cobre',[[-94,40,1],[-4,40,-1],[14,84,1],[104,56,-1,'lenha',46,92]]],mt_serraria2:['dupla',[[-58,50,1],[0,0,1,'nada'],[34,80,1,'serra'],[104,56,-1,'lenha',60,94]]],mt_fazenda:['semeia',[[-30,26,1],[44,24,-1],[-74,66,1,'enxada'],[70,74,-1]]],mt_curral:['feno',[[-72,26,1],[50,44,-1],[6,0,1],[-14,60,-1,'agua']]],
  oA1:['corta',[[95,64,-1],[-88,52,-1],[30,80,-1],[-42,88,1]]],oA2:['colhe',[[92,54,1],[-92,54,-1],[-58,10,-1],[66,14,1]]],oB1:['pesca',[[70,14,1],[-46,36,-1],[120,57,-1],[36,18,-1]]],oB2:['quebra',[[6,68,1],[112,52,-1],[-72,0,-1],[-24,48,-1]]],
  oA3s:['lanca',[[96,72,1],[-52,90,1],[108,6,1],[-112,28,-1]]],obarreiro:['cava',[[-8,26,1],[60,70,-1],[-34,76,1],[108,28,-1]]],opantano:['junta',[[-98,70,1],[74,22,1],[12,90,1],[112,56,-1]]],omontanha:['quebra',[[8,74,1],[-60,72,-1],[62,88,1],[-34,58,1]]],ocaverna:['quebra',[[-66,84,-1],[96,74,-1],[22,56,1],[44,90,-1]]],
@@ -104,15 +112,23 @@ const SAI=[[1,0],[.5,.866],[-.5,.866],[-1,0],[-.5,-.866],[.5,-.866]];
 function coletores(A,J){const S=J.S;for(const m in MAOS){const q=Math.min(4,S.mao[m]||0);if(!q)continue;const[t,gesto,P]=MAOS[m];let k=null,nota=1e9;for(const i in S.hex){const c=J.mapa[i],h=S.hex[i];if(c.t!=t||!h.rev||h.lobos)continue;const v=c.r+(h.ob||h.obra?50:0);if(v<nota){nota=v;k=i}}if(!k)continue;
   const c=J.mapa[k],h=S.hex[k],[X,Y]=M.pos(c);let L=h.ob||h.obra?FRENTE:P;if(t=='L'&&L==P)L=P.filter(p=>!(c.saida||[]).some(s=>{const n=Math.hypot(p[0],p[1]*1.3);return(p[0]*SAI[s.d][0]+p[1]*1.3*SAI[s.d][1])/n>.9}));const e=t=='L'&&L!=FRENTE?1.1:1;L.slice(0,q).forEach((p,i)=>pessoa(A,'m'+m+i,gesto,X+p[0]*e,Y+p[1]*e,p[2],c.x*7+c.z*11+i*5,i))}}
 const FT={};let ritmo=1,inverno=false,J_EST=0,AFU=null;
-function trabalhadores(A,c,h,X,Y){const o=h.ob;if(!o?.n||h.lobos||(o.id=='plantacao'&&inverno))return;if(o.id=='moinho'&&(c.t=='R'||o.nv<2))return;const anda=!o.para&&(!D_CONV.has(o.id)||(o.ef??1)>.05),nm=M.nomeDe(c,h),P=lugares(o.id=='plantacao'&&nm!='ic32'&&!nm.startsWith('mt_')?'campo':nm);if(!P)return;const e=o.id=='plantacao'||o.id=='pesca'?1.1:1; // lago e campo crescem com o hexágono
+function trabalhadores(A,c,h,X,Y){const o=h.ob;if(!o?.n||h.lobos||(o.id=='plantacao'&&inverno))return;if(o.id=='moinho'&&(c.t=='R'||o.nv<2&&!M.nomeDe(c,h).startsWith('md_')))return;const anda=!o.para&&(!D_CONV.has(o.id)||(o.ef??1)>.05),nm=M.nomeDe(c,h),P=lugares(o.id=='plantacao'&&nm!='ic32'&&!/^m[td]_/.test(nm)?'campo':nm);if(!P)return;const e=o.id=='plantacao'||o.id=='pesca'?1.1:1; // lago e campo crescem com o hexágono
  const v=r1(c.x+c.z*3)<.5?1:0;for(let i=0;i<Math.min(4,o.n);i++){const [px,py,l,outro,x2,y2]=P[1][i];if(outro!='nada')pessoa(A,c.x+','+c.z+','+i,outro||P[0],X+px*e,Y+py*e,l,c.x*13+c.z*29+i*5,i+v,anda,x2!=null?[X+x2*e,Y+y2*e]:null)}}
-const D_CONV=new Set(['moinho','padaria','adega','churrasqueira','curral','fundicao','ferreiro']);
+// carregadores do armazém: saem com o caixote vazio e voltam com a carga do vizinho. O caminho passa pela beira das construções, igual dos dois lados
+const VAO=[[[80,76],[-80,76]],[[48,92],[-112,8]],[[-48,92],[112,8]],[[-80,76],[80,76]],[[-112,8],[48,92]],[[112,8],[-48,92]]];
+function carregadores(A,J,c,h,X,Y){const o=h.ob,k=c.x+','+c.z,I=J.deposito(k);if(!o.n||!I)return;const V=I.V.filter(q=>q.leva>.05),n=Math.min(6,o.n),L=viz(c.x,c.z).map(p=>K(...p)),liga=!o.para&&V.length>0;
+ for(let i=0;i<n;i++){const id=k+'c'+i;let q=FT[id];if(!q)q=FT[id]={a:i,w:i/n*4};if(!liga){const x=X-50+i*20,y=Y+88+(i%2)*6;pessoa(A,id+'p','caixa',x,y,1,1,0,false);continue}
+  const v=V[q.a%V.length],d=L.indexOf(v.k),[p,z]=VAO[d],[X2,Y2]=M.pos(J.mapa[v.k]),x0=X+p[0],y0=Y+p[1],x1=X2+z[0],y1=Y2+z[1],T=Math.hypot(x1-x0,y1-y0)/38,C=2*T+1.6;if(!RM.matches)q.w+=ritmo;if(q.w>=C){q.w-=C;q.a+=n;if(V.length>1&&n%V.length==0)q.a++}
+  const t=Math.min(q.w,C-.01);let f,volta=false,anda=true;if(t<T)f=t/T;else if(t<T+.8){f=1;anda=false}else if(t<2*T+.8){f=1-(t-T-.8)/T;volta=true}else{f=0;anda=false;volta=true}
+  const x=x0+(x1-x0)*f+(volta?5:-5),y=y0+(y1-y0)*f+(volta?4:-4),vira=(x1<x0)!=volta,cel=anda?(f*T*38/10.5|0)%4:1,ic=POS[J.icone(v.r[(q.a/V.length|0)%v.r.length])];
+  A.push([y,g=>{sombra(g,x,y,12);if(volta&&ic)g.drawImage(M.img('icones'),ic[0]*128,ic[1]*128,128,128,x+(vira?-1:1)*16-14,y-53,28,28);quadro(g,M.folhaT(),104,84,31,cel,x,y,.86,vira)}])}}
+const D_CONV=new Set(['moinho','padaria','adega','churrasqueira','curral','fundicao','ferreiro','vidraria','tecelagem','olaria','alquimista']);
 // ida e volta entre dois pontos, com uma parada em cada ponta
 function passeio(q,x,y,p,ligado){const d=Math.hypot(p[0]-x,p[1]-y),T=d/26,c=2*T+2.4;if(ligado&&!RM.matches)q.w=((q.w??q.v*7)+ritmo)%c;const t=(q.w||0)%c;let f,volta=false,anda=true;if(t<T)f=t/T;else if(t<T+1.2){f=1;anda=false}else if(t<2*T+1.2){f=1-(t-T-1.2)/T;volta=true}else{f=0;anda=false}return[x+(p[0]-x)*f,y+(p[1]-y)*f,(p[0]<x)!=volta,anda?(f*d/10.5|0)%4:1]}
 function pessoa(A,id,gesto,x,y,l,s,qual,ligado=true,ate=null){const[L,D]=GESTO[gesto];let q=FT[id];if(!q)q=FT[id]={f:r1(s)*4|0,t:r1(s+2)*1.3,v:.9+r1(s+1)*.25,n:0};
- if(ate){const[a,b,v,f]=passeio(q,x,y,ate,ligado);A.push([b,g=>{sombra(g,a,b,12);quadro(g,'trabalho',104,84,L[0],f,a,b,.86,v)}]);return}
+ if(ate){const[a,b,v,f]=passeio(q,x,y,ate,ligado);A.push([b,g=>{sombra(g,a,b,12);quadro(g,M.folhaT(),104,84,L[0],f,a,b,.86,v)}]);return}
  if(!RM.matches&&ligado){q.t+=ritmo*q.v;let g=0;while(q.t>D[q.f]&&g++<8){q.t-=D[q.f];q.f=(q.f+1)%4;if(!q.f)q.n++;if(gesto=='pesca'&&q.f==2&&(q.n+qual)%4==3)q.t-=1.1}if(q.t>3)q.t=0}
- const ln=L[qual%L.length],f=q.f;A.push([y,g=>{sombra(g,x,y,12);quadro(g,'trabalho',104,84,ln,RM.matches?3:f,x,y,.86,l<0)}])}
+ const ln=L[qual%L.length],f=q.f;A.push([y,g=>{sombra(g,x,y,12);quadro(g,M.folhaT(),104,84,ln,RM.matches?3:f,x,y,.86,l<0)}])}
 // ---------- porto, barcos e o que há no mar ----------
 // píer: [espelhado, começo na terra, ponta no mar] dentro do desenho de 133x89
 const PIER={bd:[0,[10,24],[124,74]],be:[1,[123,24],[9,74]],cd:[1,[9,74],[123,24]],ce:[0,[124,74],[10,24]]};
@@ -120,7 +136,7 @@ export function ondePier(c){const m=c.mar||[];let q,s;if(m[0]||m[1]){q='bd';s=m[
  const[v,a,b]=PIER[q],d=[b[0]-a[0],b[1]-a[1]];return{v,a,ini:s,fim:[s[0]+d[0],s[1]+d[1]],casa:[s[0]-Math.sign(d[0])*30,s[1]+(d[1]>0?4:24)],lado:q[1]=='e'}}
 const FROTA={};
 function rotaMar(J,de,para){const F=[de],V={[de]:null};while(F.length){const k=F.shift();if(k==para)break;const c=J.mapa[k];for(const p of viz(c.x,c.z)){const n=K(...p);if(J.mapa[n]?.t=='~'&&!(n in V)){V[n]=k;F.push(n)}}}if(!(para in V))return[];const L=[];for(let k=para;k;k=V[k])L.unshift(k);return L}
-function porto(A,J,k,c,h,X,Y,dt){const o=h.ob,P=ondePier(c),g2=o.nv>1,casa=M.img(o.nv>2&&M.temMetal()?'mt_porto'+(o.nv>3?'2':''):g2?'por2':'por1'),pier=M.img('pier'),S=J.S;
+function porto(A,J,k,c,h,X,Y,dt){const o=h.ob,P=ondePier(c),g2=o.nv>1,casa=M.img(M.folhaT()=='trabalhomd'&&M.temMedieval()?'md_porto'+(o.nv>4?'2':''):o.nv>2&&M.temMetal()?'mt_porto'+(o.nv>3?'2':''):g2?'por2':'por1'),pier=M.img('pier'),S=J.S;
  A.push([Y+P.ini[1]-40,g=>{g.save();g.translate(X+P.ini[0],Y+P.ini[1]);if(P.v)g.scale(-1,1);const ax=P.v?133-P.a[0]:P.a[0];g.drawImage(pier,-ax,-P.a[1]);g.restore()}]);
  const cx=X+P.casa[0],cy=Y+P.casa[1]+20;A.push([cy-8,g=>{sombra(g,cx,cy-8,casa.width>120?62:50,17);g.save();g.translate(cx,cy);if(P.lado)g.scale(-1,1);g.drawImage(casa,-casa.width/2,-casa.height);g.restore()}]);
  const vz=viz(c.x,c.z).map(p=>K(...p)),mar=vz.filter(n=>J.mapa[n]?.t=='~');if(!mar.length||!o.b)return;const ponta=[X+P.fim[0],Y+P.fim[1]],dist=n=>{const p=M.pos(J.mapa[n]);return Math.hypot(p[0]-ponta[0],p[1]-ponta[1])},casaMar=mar.sort((a,b)=>dist(a)-dist(b))[0];
@@ -143,18 +159,18 @@ function noMar(A,c,h,X,Y){if(h.mar=='vila'){const i=M.img('ilha');A.push([Y-60,g
 // ---------- moinhos ----------
 const GIRO={};
 function moinho(A,c,h,X,Y){const o=h.ob,k=c.x+','+c.z,liga=o.n>0&&!o.para&&(o.ef??1)>.05&&!RM.matches;let q=GIRO[k];if(!q)q=GIRO[k]={a:r1(c.x*3+c.z)*6,v:0};const n=Math.min(4,o.n);
- if(c.t=='R'){q.v+=((liga?.85+(J_EST==1?-.3:0):0)-q.v)*Math.min(1,ritmo*1.2);q.a+=q.v*ritmo;const m=M.margem(c),g2=o.nv>1,x=X+m.x,y=Y+m.y,f=m.f,casa=M.img(M.aguaImg(o)),roda=M.img(g2?'roda2':'roda1'),[bx,by,tx,ty]=g2?[62,130,110,113]:[54,105,93,85],R=(g2?68:57)*(g2?.62:.6),e=(g2?.62:.6),rx=(tx-bx+3)*f,ry=ty-by+1,fy=ry+R*.92;
+ if(c.t=='R'){q.v+=((liga?.85+(J_EST==1?-.3:0):0)-q.v)*Math.min(1,ritmo*1.2);q.a+=q.v*ritmo;const m=M.margem(c),g2=o.nv>1||M.aguaImg(o).startsWith('md_'),x=X+m.x,y=Y+m.y,f=m.f,casa=M.img(M.aguaImg(o)),roda=M.img(g2?'roda2':'roda1'),md=M.aguaImg(o).startsWith('md_'),[bx,by,tx,ty]=md?[62,casa.height-15,110,casa.height-32]:g2?[62,130,110,113]:[54,105,93,85],R=(g2?68:57)*(g2?.62:.6),e=(g2?.62:.6),rx=(tx-bx+3)*f,ry=ty-by+1,fy=ry+R*.92;
   A.push([y+6,g=>{sombra(g,x,y+4,46,16);g.save();g.translate(x,y+12);g.scale(f,1);g.drawImage(casa,-bx,-by);g.restore();
    g.save();g.translate(x+rx,y+12+ry);g.beginPath();g.rect(-R*1.2,-R*1.4,R*2.4,R*2.28);g.clip();g.transform(.72*f,-.34,0,.92,0,0);g.rotate(q.a);g.drawImage(roda,-roda.width/2*e,-roda.height/2*e,roda.width*e,roda.height*e);g.restore();
    // água batendo nas pás
    const cx=x+rx,cy=y+12+fy-6;g.fillStyle='rgb(74 134 172/.55)';g.beginPath();g.ellipse(cx,cy+3,R*.62,6,-.3*f,0,7);g.fill();if(q.v>.1)for(let i=0;i<9;i++){const t=(tempo*1.7+i*.37)%1,s=r1(i*3+Math.floor(tempo*1.7+i*.37));g.fillStyle=`rgb(232 246 250/${.85*(1-t)})`;g.fillRect(Math.round(cx+(s-.5)*R*1.15+t*5*f),Math.round(cy-3-Math.sin(t*3.1)*9*s),2.4,2.4)}}]);
   for(let i=0;i<n&&i<m.p.length;i++){const[a,b,a2,b2]=m.p[i];pessoa(A,'mo'+k+i,'leva',X+a,Y+b,1,c.x*7+c.z*5+i*9,i,liga,[X+a2,Y+b2])}return}
- if(o.nv<2){if(liga)q.a+=.30*ritmo*(.7+n*.12);const B=Math.max(1,Math.ceil(n/2)),P=[];for(let i=0;i<n;i++){const an=q.a+(i%2)*Math.PI+(i>>1)*Math.PI/2;P.push([an,i])}
+ const md=M.nomeDe(c,h).startsWith('md_');if(o.nv<2&&!md){if(liga)q.a+=.30*ritmo*(.7+n*.12);const B=Math.max(1,Math.ceil(n/2)),P=[];for(let i=0;i<n;i++){const an=q.a+(i%2)*Math.PI+(i>>1)*Math.PI/2;P.push([an,i])}
   const maos=an=>[X+Math.cos(an+.30)*80,Y+4+Math.sin(an+.30)*41-31];
   A.push([Y+2,g=>{for(let i=0;i<B;i++){const an=q.a+i*Math.PI/2,a=maos(an),b=maos(an+Math.PI);for(const[co,w]of[['#2e1b10',8],['#7a4f2b',5],['#a06d3e',2]]){g.strokeStyle=co;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(a[0],a[1]-(w==2?1:0));g.lineTo(b[0],b[1]-(w==2?1:0));g.stroke()}}g.fillStyle='#2e1b10';g.fillRect(X-7,Y-39,14,12);g.fillStyle='#8a5a32';g.fillRect(X-5,Y-37,10,8)}]);
-  for(const[an,i]of P){const x=X+Math.cos(an)*80,y=Y+10+Math.sin(an)*41,v=Math.sin(an)>0;A.push([y,g=>{sombra(g,x,y,12);quadro(g,'trabalho',104,84,16,liga?(q.a*80/10.5+i*1.5|0)%4:1,x,y,.86,v)}])}return}
+  for(const[an,i]of P){const x=X+Math.cos(an)*80,y=Y+10+Math.sin(an)*41,v=Math.sin(an)>0;A.push([y,g=>{sombra(g,x,y,12);quadro(g,M.folhaT(),104,84,16,liga?(q.a*80/10.5+i*1.5|0)%4:1,x,y,.86,v)}])}return}
  // pás do moinho de vento
- const raj=.55+.45*Math.sin(tempo*.55-X*.0032-Y*.0016);q.v+=((liga?.55+.5*raj:.04)-q.v)*Math.min(1,ritmo*.8);if(!RM.matches)q.a+=q.v*ritmo;const g3=o.nv>2,p=M.img(g3?'pas2':'pas1'),[tx,ty,e]=g3?[-48,-50,.95]:[-57,-27,.88];
+ const raj=.55+.45*Math.sin(tempo*.55-X*.0032-Y*.0016);q.v+=((liga?.55+.5*raj:.04)-q.v)*Math.min(1,ritmo*.8);if(!RM.matches)q.a+=q.v*ritmo;const g3=o.nv>2||md,p=M.img(g3?'pas2':'pas1'),[tx,ty,e]=md?[-44,-143,.95]:g3?[-48,-50,.95]:[-57,-27,.88];
  A.push([Y+46,g=>{g.save();g.translate(X+tx,Y+ty);g.transform(.74,.33,0,.93,0,0);g.rotate(q.a);g.drawImage(p,-p.width/2*e,-p.height/2*e,p.width*e,p.height*e);g.restore()}])}
 function fogo(g,x,y,e,n){if(RM.matches)return;const t=T(),l=.75+.25*Math.sin(t*9+n)*Math.sin(t*5.3),R=62*e*(.92+.08*l);g.save();g.globalCompositeOperation='lighter';const q=g.createRadialGradient(x,y,2,x,y,R);q.addColorStop(0,`rgb(255 150 50/${.20*l})`);q.addColorStop(1,'rgb(255 120 30/0)');g.fillStyle=q;g.beginPath();g.ellipse(x,y,R,R*.7,0,0,7);g.fill();g.restore();
  for(let i=0;i<5;i++){const f=((t*.23+i/5+n*.13)%1),a=Math.sin(Math.PI*Math.min(1,f*1.15))*.20;if(a<=0)continue;g.fillStyle=`rgb(214 208 196/${a})`;const s=Math.round((2.5+f*8)*e);const px=Math.round(x+(f*f*26+Math.sin(t*1.3+i*2)*3)*e),py=Math.round(y-10-f*66*e);g.beginPath();g.ellipse(px,py,s,s*.8,0,0,7);g.fill()}}

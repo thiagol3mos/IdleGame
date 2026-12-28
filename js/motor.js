@@ -26,8 +26,9 @@ export const campo=(c,x,z,semCanal)=>{const wx=x+c.ox,wz=z+c.oz,h=hexd(x,z),k=.1
 // ---------- criação do mundo ----------
 // os 6 círculos do começo são sorteados com garantias; dali para fora, o mundo continua por ruído até o grande oceano
 export const MUNDO=30;
-// v: 3 = barreiro certo até o 3º círculo, sem lobos; 2 = montanha certa no 4º círculo e caverna certa no 5º, sem lobos; vilas mais velhas continuam com o mapa delas
-export function criarMundo(semente,LOBOS,v=1){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS,v);if(M)return ampliar(M,semente,LOBOS,v)}throw Error('mundo')}
+// v: 4 = vulcão certo até o 6º círculo; 3 = barreiro certo até o 3º círculo, sem lobos; 2 = montanha certa no 4º círculo e caverna certa no 5º, sem lobos; vilas mais velhas continuam com o mapa delas
+export function criarMundo(semente,LOBOS,v=1){for(let i=0;i<50;i++){const M=sortear((semente+i*7717)>>>0,LOBOS,v);if(M)return vulcao(ampliar(M,semente,LOBOS,v),v)}throw Error('mundo')}
+function vulcao(M,v){if(v<4)return M;const L=Object.values(M).filter(c=>c.r<=6);if(L.some(c=>c.t=='X'))return M;const perto=c=>viz(c.x,c.z).some(p=>'MVED'.includes(M[K(...p)]?.t||'-'));for(const t of['E','F','P','O','U','D']){const q=L.filter(c=>c.t==t&&c.r>4&&!c.lig.length&&(t!='D'&&t!='E'||L.filter(x=>x.t==t).length>1)).sort((a,b)=>perto(b)-perto(a)||b.r-a.r||a.z-b.z||a.x-b.x)[0];if(q){q.t='X';q.lobos=q.lobos0=0;return M}}return M}
 const CLIMA={frio:'MMVXFFPQPF',umido:'SSBFFPPLSF',seco:'EDDEPUCEQD',temp:'PPFFCOGPBQPO'},GRUPO={M:'frio',V:'frio',X:'frio',S:'umido',B:'umido',E:'seco',D:'seco',U:'seco'};
 function ampliar(M,semente,LOBOS,v){const a=(semente%7919)*1.37,b=(semente%6101)*2.11,f=(x,z,e,o)=>ruido(x/e+a+o,z/e+b-o)+ruido(x/e*2.1+a-o,z/e*2.1+b+o)*.5+ruido(x/e*4.3+o,z/e*4.3+a)*.25,S=(x,z,n)=>hsh(x*31+n*977+(semente&65535),z*57-n*431+(semente>>>16));
  const borda=Object.values(M).filter(c=>c.r==RAIO),novo=[];

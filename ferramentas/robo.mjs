@@ -1,5 +1,11 @@
-import * as J from '../js/jogo.js';import * as D from '../js/dados.js';import {K,CEN} from '../js/motor.js';
-J.defCanal(()=>{});let seed=+process.argv[2]||1;const verb=process.argv[3];
+import * as J from '../js/jogo.js';import * as D from '../js/dados.js';import {K,CEN,viz} from '../js/motor.js';
+J.defCanal(()=>{});
+const DEPO=process.env.DEPO=='1';const vz=k=>viz(J.mapa[k].x,J.mapa[k].z).map(p=>K(...p)).filter(q=>J.S.hex[q]);
+const COL='LFQOCBSGMVDEX',perto=k=>vz(k).some(q=>J.S.hex[q].ob?.id=='armazem');
+const lugarN=(k,id)=>{const r=J.mapa[k].r;if(!DEPO||id=='casa'||id=='monumento'||id=='cemiterio')return r+(DEPO&&id=='casa'&&perto(k)?4:0);if(id=='armazem')return r*.5-vz(k).filter(q=>S0().hex[q].rev&&(COL.includes(J.mapa[q].t)?1:0)).length*1.2-vz(k).filter(q=>S0().hex[q].ob&&J.temVaga(J.S.hex[q].ob&&D.OBRAS[J.S.hex[q].ob.id])).length*1.5;return r-(perto(k)?20:0)};const S0=()=>J.S;
+// 1 carregador a mais enquanto a carga dos vizinhos não couber
+const carrega=()=>{if(!DEPO)return false;J.limpaDep();J.depositos();let m=null,v=0;for(const b of J.obras())if(b.d?.dep&&b.o.n<D.vagas(b.o.nv)){const um=D.DEP.leva*(1+.1*(b.o.nv-1))*D.DEP.est[J.S.est],f=b.o.pede-b.o.n*um;if(f>um*.55&&f>v){v=f;m=b}}if(!m)return false;const a=m.o.n;J.porObra(m.k,1);return m.o.n>a};
+let seed=+process.argv[2]||1;const verb=process.argv[3];
 let rs=seed;Math.random=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
 function roda(seed){J.nova(seed*991);const S=J.S;let T=0;const marco={};const M=k=>{if(!marco[k])marco[k]=(T/60).toFixed(1)};
  const alvo=(k,n)=>{while(S.mao[k]>n)J.porMao(k,-1);while(S.mao[k]<n&&J.livres()>0){const a=S.mao[k];J.porMao(k,1);if(a==S.mao[k])break}};
@@ -11,16 +17,16 @@ function roda(seed){J.nova(seed*991);const S=J.S;let T=0;const marco={};const M=
   for(const a of['arco','lanca','machado'])if(S.conhec[a]&&J.armas(4).filter(x=>x&&D.FORCA[x]>=D.FORCA[a]).length<4&&S.res.madeira>8)J.automatico(a);
   // obras
   const emObra=Object.values(S.hex).filter(h=>h.obra).length,cont=id=>J.obras().filter(b=>b.o.id==id).length;
-  if(emObra<1){const inv=S.est==2&&S.t>.4||S.est==3;const quero=[['pesca',1],['casa',1],['coleta',1],['lenhador',1],['pedreira',1],['armazem',1],['casa',2],['poco',1],['churrasqueira',1],['caca',1],['pesca',2],['casa',3],['pantano',1],['armazem',2],['curandeiro',1],['argila',1],['plantacao',1],['moinho',1],['padaria',1],['adega',1],['plantacao',2],['coleta',2],['casa',4],['porto',1],['mina',1],['fundicao',1],['ferreiro',1],['casa',5],['mina',2],['lenhador',2],['pedreira',2],['poco',2],['monumento',1],['casa',7]];
-   for(const [id,n] of quero)if(cont(id)<n&&D.liberada(id,S.feito)){const k=Object.keys(S.hex).filter(k=>J.podeConstruir(k).some(p=>p.id==id&&p.ok)).sort((a,b)=>J.dist?0:0)[0];if(k&&!(id=='casa'&&J.comida()<8)){J.construir(k,id);break}}
+  if(emObra<1){const inv=S.est==2&&S.t>.4||S.est==3;const quero=[['pesca',1],['casa',1],['coleta',1],['lenhador',1],['pedreira',1],['armazem',1],['casa',2],['poco',1],['churrasqueira',1],['caca',1],['pesca',2],['casa',3],['pantano',1],['armazem',2],['curandeiro',1],['argila',1],['plantacao',1],['moinho',1],['padaria',1],['adega',1],['plantacao',2],['coleta',2],['casa',4],['porto',1],['mina',1],['fundicao',1],['ferreiro',1],['casa',5],...(DEPO?[['armazem',4]]:[]),['mina',2],['lenhador',2],['pedreira',2],['poco',2],['monumento',1],['casa',7]];
+   for(const [id,n] of quero)if(cont(id)<n&&D.liberada(id,S.feito)){const k=Object.keys(S.hex).filter(k=>J.podeConstruir(k).some(p=>p.id==id&&p.ok)).sort((a,b)=>lugarN(a,id)-lugarN(b,id))[0];if(k&&!(id=='casa'&&J.comida()<8)){J.construir(k,id);break}}
    if(!Object.values(S.hex).some(h=>h.obra)){for(const b of J.obras()){const p=J.podeMelhorar(b.k);if(p&&!p.falta&&p.nv<=(S.feito.ferro?4:2)&&(!p.c.bcobre||S.res.bcobre>=4)&&(!p.c.bbronze||S.res.bbronze>=2)&&['armazem','acampamento','pedreira','poco','fundicao','pesca','lenhador','coleta','casa','moinho'].includes(b.o.id)){J.melhorar(b.k);break}}}}
   // gente
-  for(const k in S.mao)S.mao[k]=0;for(const b of J.obras())if(J.temVaga(b.d))b.o.n=0;if(S.bat.est=='livre')S.bat.n=0;
+  for(const k in S.mao)S.mao[k]=0;for(const b of J.obras())if(J.temVaga(b.d))b.o.n=0;J.limpaDep?.();if(S.bat.est=='livre')S.bat.n=0;
   const p=J.pop(),ob=id=>J.obras().filter(b=>b.o.id==id);const poe=(id)=>{for(const b of ob(id)){const a=b.o.n;J.porObra(b.k,1);if(b.o.n>a)return true}return false},mao=k=>{const a=S.mao[k];J.porMao(k,1);return S.mao[k]>a};
   if(process.env.CADEIA!='0'){const ch=(id,r,min)=>{const b=ob(id)[0];if(b&&Object.entries(b.d.conv.de).every(([x])=>S.res[x]>min)&&S.res[r]<J.teto(r)*.9)poe(id)};ch('padaria','rpao',3);ch('moinho','rfarinha',3);ch('adega','rsuco',8);if(S.res.carne+S.res.peixe>8&&S.res.madeira>4)poe('churrasqueira');if(ob('moinho').length&&J.comida()>p&&ob('plantacao').length&&S.est<3&&S.res.graos<J.teto('graos')*.9){poe('plantacao');poe('plantacao')}}
   if(process.env.PORTO!='0')for(const b of ob('porto')){const o=b.o,q=t=>o.b?.[t]?.q||0;if(!o.faz&&J.totalBarcos(b.k)<D.cais(o.nv))J.fazerBarco(b.k,!q('olheiro')&&!J.temIlha()?'olheiro':!q('pesca')?'pesca':J.temIlha()&&!q('carga')?'carga':'pesca');for(const t of['pesca','olheiro','carga'])for(let i=0;i<2;i++)J.porBarco(b.k,t,1);if(q('olheiro')&&J.temIlha()&&Object.keys(S.hex).every(k=>J.mapa[k].t!='~'||S.hex[k].rev))J.desmancharBarco(b.k,'olheiro');const X=Object.keys(D.VALE).filter(r=>J.S.visto[r]&&r!='agua').sort((a,c)=>S.res[c]/J.teto(c)-S.res[a]/J.teto(a));o.troca.leva=X[0];o.troca.traz=X.filter(r=>['madeira','pedra','fibras','carne'].includes(r)).at(-1)||'pedra';if(o.b?.carga?.q)viagens=Math.max(viagens,o.b.carga.q);if(!marca.porto){marca.porto=1}}
   const cob=()=>J.taxas();let g=0;const folga=S.est==2?1.4:1.1;
-  while(J.livres()>0&&g++<60){const t=cob();const cA=S.res.agua/J.teto('agua'),cF=Math.min(1,J.comida()/30);
+  while(J.livres()>0&&g++<90){if(carrega())continue;const t=cob();const cA=S.res.agua/J.teto('agua'),cF=Math.min(1,J.comida()/30);
    if(t.agua<(cA>.8?-1:.3)&&(poe('poco')||mao('agua')))continue;if(t.comida<(cF>=1&&S.est!=3&&S.est!=2?-1:.5)&&(poe('pesca')||poe('caca')||poe('coleta')||mao('frutas')))continue;
    if(S.est==3&&S.feito.fogo&&t.madeira<0&&S.res.madeira<p*.5*8&&(poe('lenhador')||mao('madeira')))continue;
    if(S.feito.batedores&&S.bat.est=='livre'&&S.bat.n<(p>12?4:p>9?2:p>5?1:0)){J.porBat(1);continue}
